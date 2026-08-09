@@ -37,7 +37,7 @@ TOURNAMENTS = [
     ("2 Man Match Play",       None,               "2man_mp", 2,  0,  False, "2026-05-11", 25,  "2025-26"),
     ("Member-Member '26",      "Member-Member 2026", "2man_mm",  2,  3,  True,  "2026-06-06", 25,  "2025-26"),
     ("Presidents Cup",         "Presidents Cup",   "presidents", 1,  5,  True,  "2026-07-11", 50,  "2025-26"),
-    ("6-6-6",                  None,               "tbd",        0,  0,  False, "2026-08-08", 10,  "2025-26"),
+    ("6-6-6",                  "6-6-6",            "2man",       2,  4,  True,  "2026-08-08", 10,  "2025-26"),
     ("Eldo Cup",               None,               "eldo_cup",   0,  0,  False, "2026-09-18", 20,  "2025-26"),
     # ── 2026-27 Season ──
     ("Member-Member-Member",   None,               "3man",       3,  4,  False, "2026-10-17", 10,  "2026-27"),
@@ -60,26 +60,37 @@ MULTI_DAY_END = {
 
 CANCELLED_EVENTS = {"Lonely Guy - Qualifier"}
 
+# Eldo Cup field: the top N in the final points standings qualify, the rest of
+# the field is captain's picks. Confirmed at 20 for the 2025-26 season.
+QUALIFY_SPOTS = 20
+
 # ── Match-play bracket results ───────────────────────────────────────────────
 # Entered manually from the GolfGenius bracket JPGs (sources/Lonely_Guy_*.jpg,
 # sources/2_Man_Match_Play_*.jpg). Each round win is scored as it completes;
-# remaining rounds are appended to round_winners as they are played.
+# remaining rounds are appended to round_winners as they are played. Both
+# brackets are now complete (champions crowned).
 #
-# Per-player scoring (points_structure/RYAN PARKS RYDER CUP RECOMMENDATIONS.xlsx ladder):
+# Per-player scoring (points_structure/RYAN PARKS RYDER CUP RECOMMENDATIONS.xlsx,
+# rows 25-29 - the "Field / N" / "Champion" columns):
 #   - Participation (set per-tournament in TOURNAMENTS) to EVERY entrant.
 #   - round_pts[r] added for each round r the player/team WON.
-#   Each round win is a flat step on the ladder (the 2x only applies at the
-#   Final/Champion, which are not yet played):
-#   Lonely Guy: 64-player field, +50/round. R1 Field/32, R2 Field/16,
-#               R3 Field/8 (Round of 16, Jun 14), R4 Field/4 (Quarterfinals, Jul 12).
-#   2 Man MP:   32-team field, +25/round. R1 Field/16, R2 Field/8,
-#               R3 Field/4 (Quarterfinals), R4 Field/2 (Semifinals -> finalists).
+#   Each round win is a flat step on the ladder, with a 2x kicker at the top.
+#   Lonely Guy: 64-player field, 6 rounds. +50 for R1-R5, +100 for the Champion
+#               (the only 2x on this ladder). R1 Field/32, R2 Field/16,
+#               R3 Field/8 (Round of 16, Jun 14), R4 Field/4 (Quarterfinals,
+#               Jul 12), R5 Field/2 (Semifinals), R6 Champion.
+#               Champion = 400/player (50 participation + 350 round points).
+#   2 Man MP:   32-team field, 5 rounds. +25 for R1-R3, then BOTH of the last
+#               two rounds pay 2x: +50 for R4 Field/2 (Semifinals - the win that
+#               puts a team in the final) and +50 for R5 Champion.
+#               R1 Field/16, R2 Field/8, R3 Field/4 (Quarterfinals).
+#               Champion = 200/player (25 participation + 175 round points).
 # Names are normalized to the canonical "Last, First" roster used across events.
 MATCH_PLAY_TYPES = {"lonely_guy_mp", "2man_mp"}
 
 MATCH_PLAY_RESULTS = {
     "Lonely Guy": {
-        "round_pts": [50, 50, 50, 50],
+        "round_pts": [50, 50, 50, 50, 50, 100],
         "entrants": [
             # 32 R1 matches (winner listed first in each pair)
             "Parks, Ryan", "Trevino, Bradley",
@@ -143,10 +154,20 @@ MATCH_PLAY_RESULTS = {
             [
                 "Harnett, William", "Bruegel, Michael", "Brown, Chris", "Butler, Terry",
             ],
+            # R5 winners (2) - Semifinals (finalists)
+            # Harnett def. Bruegel; Brown def. Butler
+            [
+                "Harnett, William", "Brown, Chris",
+            ],
+            # R6 winner (1) - Final: Harnett def. Brown
+            [
+                "Harnett, William",
+            ],
         ],
     },
     "2 Man Match Play": {
-        "round_pts": [25, 25, 25, 25],
+        # R4 (Semifinals) and R5 (Champion) both pay the 2x step: 100/50 team/player
+        "round_pts": [25, 25, 25, 50, 50],
         "entrants": [
             # 32 R1 matches (winner listed first in each pair)
             "Harless, Garrett + Harnett, William", "Girot, Geoffrey + Girot, Robert",
@@ -194,6 +215,10 @@ MATCH_PLAY_RESULTS = {
             [
                 "Dorrance, Will + Springer, Chris", "Jones, Brent + Lowe, Kevin",
             ],
+            # R5 winning team (1) - Final: Dorrance + Springer def. Jones + Lowe
+            [
+                "Dorrance, Will + Springer, Chris",
+            ],
         ],
     },
 }
@@ -204,29 +229,40 @@ def event_has_data(t):
     return t[1] is not None or (t[2] in MATCH_PLAY_TYPES and t[0] in MATCH_PLAY_RESULTS)
 
 
-# Schedule display for the ongoing match-play brackets: the completed rounds are
-# shown under Completed; the next round to be played is shown under Ongoing.
+def mp_complete(display_name):
+    """True once a bracket has crowned a champion (final round has a single winner)."""
+    mp = MATCH_PLAY_RESULTS.get(display_name)
+    return bool(mp) and bool(mp["round_winners"]) and len(mp["round_winners"][-1]) == 1
+
+
+# Schedule display for the match-play brackets. A finished bracket (mp_complete)
+# renders as one Completed row spanning done_dates, with the champion's round
+# points from fmt_first. A bracket still running renders the played rounds under
+# Completed (done_label / done_best) plus an Ongoing row for the next round.
 # Update done_* and next_round / next_date as later rounds finish.
 MATCH_PLAY_ROUNDS = {
     "Lonely Guy": {
         "label": "Lonely Guy",
         "team_size": 1,
-        "done_dates": "Apr 30 - Jul 12",
-        "done_label": "Rounds 1-4",
-        "done_best": "250",   # max per-player banked through round 4 (50 part + 4x50)
+        "done_dates": "Apr 30 - Aug 2",
+        "sort_date": "2026-08-02",   # bracket completion, for Completed ordering
+        # done_label / done_best only render while a bracket is mid-flight
+        "done_label": "Rounds 1-6",
+        "done_best": "350",   # champion's round points per player (participation shown separately)
         "part": "50",
-        "next_round": "Semifinals",   # 4 players remain -> 2
-        "next_date": "Aug 2",
+        "next_round": None,
+        "next_date": None,
     },
     "2 Man Match Play": {
         "label": "2 Man Match Play",
         "team_size": 2,
-        "done_dates": "Mar 21 - Jul 12",
-        "done_label": "Rounds 1-4",
-        "done_best": "125",   # max per-player banked through round 4 (25 part + 4x25)
+        "done_dates": "Mar 21 - Aug 2",
+        "sort_date": "2026-08-02",
+        "done_label": "Rounds 1-5",
+        "done_best": "175",
         "part": "25",
-        "next_round": "Final",   # 2 finalists remain -> champion
-        "next_date": "TBD",
+        "next_round": None,
+        "next_date": None,
     },
 }
 
@@ -850,16 +886,25 @@ def build_overview_html(standings, player_data, player_events, rank_changes):
         if w:
             weather_data[t[0]] = w
 
-    # Top 15 (hard cutoff at 15, no ties beyond)
-    top15_rows = ""
-    for entry in standings[:15]:
+    # Eldo Cup qualifiers: top 20 in the final points standings (hard cutoff at 20).
+    # If a tie ever straddles the cutoff the club has to break it, so warn rather
+    # than silently dropping a player who is level with the 20th qualifier.
+    if len(standings) > QUALIFY_SPOTS:
+        last_in = standings[QUALIFY_SPOTS - 1]["total"]
+        first_out = standings[QUALIFY_SPOTS]["total"]
+        if last_in == first_out:
+            print(f"  WARNING: tie at the Eldo Cup cutoff - {last_in:g} pts spans "
+                  f"spot {QUALIFY_SPOTS} and beyond; needs a tiebreak.")
+
+    top_rows = ""
+    for entry in standings[:QUALIFY_SPOTS]:
         rank = entry["rank"]
         rank_display = f"T{rank}" if any(
             e["rank"] == rank and e["player"] != entry["player"] for e in standings
         ) else str(rank)
         total_display = int(entry["total"]) if entry["total"] == int(entry["total"]) else f"{entry['total']:.1f}"
         delta_cell = format_rank_delta(rank_changes.get(entry["player"]))
-        top15_rows += f"""
+        top_rows += f"""
                 <tr>
                     <td class="rank">{rank_display}</td>
                     {delta_cell}
@@ -958,7 +1003,8 @@ def build_overview_html(standings, player_data, player_events, rank_changes):
             {next_up_html}
         </div>
         <div class="overview-right">
-            <h2>Top 15 Leaderboard</h2>
+            <h2>Eldo Cup Qualifiers</h2>
+            <div class="qualifier-sub">Top {QUALIFY_SPOTS} in Final Pts Standings</div>
             <table class="top10-table">
                 <thead>
                     <tr>
@@ -970,7 +1016,7 @@ def build_overview_html(standings, player_data, player_events, rank_changes):
                     </tr>
                 </thead>
                 <tbody>
-                    {top15_rows}
+                    {top_rows}
                 </tbody>
             </table>
         </div>
@@ -1574,10 +1620,14 @@ def build_season_schedule_html():
 
     # Helper for 1st place points (always per-player, no caveats)
     def fmt_first(name, etype, places, team_size):
+        if name in CANCELLED_EVENTS:
+            return "-"   # never played, so no 1st-place value to advertise
+        # Match play: champion's total round points, participation shown separately.
+        # Must stay in sync with MATCH_PLAY_RESULTS round_pts.
         if "Lonely Guy" in name:
-            return "350"
+            return "350"   # 5 x 50 + 100 champion
         if "2 Man Match Play" in name:
-            return "175"
+            return "175"   # 3 x 25 + 50 semifinal + 50 champion
         pts_table = POINTS_TABLE.get((etype, places), {})
         first_pp = pts_table.get(1, 0)
         if first_pp > 0:
@@ -1588,6 +1638,7 @@ def build_season_schedule_html():
 
     # ── Split into completed, on-going, cancelled, and upcoming ──
     completed = []
+    mp_done = []
     ongoing = []
     cancelled = []
     upcoming = []
@@ -1596,7 +1647,7 @@ def build_season_schedule_html():
         if name in CANCELLED_EVENTS:
             cancelled.append(t)
         elif etype in MATCH_PLAY_TYPES:
-            ongoing.append(t)
+            (mp_done if mp_complete(name) else ongoing).append(t)
         elif sheet is not None:
             completed.append(t)
         else:
@@ -1624,23 +1675,38 @@ def build_season_schedule_html():
 
     all_rows = section_header("Completed")
 
-    # ── Completed rows (merge completed + cancelled, sort by date) ──
-    completed_all = completed + cancelled
-    completed_all.sort(key=lambda t: t[6] or "9999-99-99")  # sort by date_str
-    for t in completed_all:
+    # ── Completed rows (regular + cancelled + finished brackets, sorted by date) ──
+    done_rows = []
+    for t in completed + cancelled:
         name, sheet, etype, team_size, places, has_flights, date_str, part_pts, season = t
         if name in CANCELLED_EVENTS:
-            all_rows += sched_row(
+            html = sched_row(
                 fmt_date(name, date_str), name, fmt_type(team_size),
                 fmt_first(name, etype, places, team_size), "",
                 "status-cancelled", "Cancelled - All Players Qualify")
         else:
-            all_rows += sched_row(
+            html = sched_row(
                 fmt_date(name, date_str), name, fmt_type(team_size),
                 fmt_first(name, etype, places, team_size), str(part_pts),
                 "status-played", "Completed")
+        done_rows.append((date_str or "9999-99-99", html))
 
-    # ── Match-play rounds 1 & 2 (complete and scored) ──
+    # Finished brackets: one row spanning the whole bracket, sorted by completion
+    for t in mp_done:
+        name, sheet, etype, team_size, places, has_flights, date_str, part_pts, season = t
+        info = MATCH_PLAY_ROUNDS.get(name)
+        if not info:
+            continue
+        html = sched_row(
+            info["done_dates"], info["label"], fmt_type(info["team_size"]),
+            fmt_first(name, etype, places, team_size), str(part_pts),
+            "status-played", "Completed")
+        done_rows.append((info.get("sort_date") or date_str or "9999-99-99", html))
+
+    done_rows.sort(key=lambda r: r[0])
+    all_rows += "".join(html for _, html in done_rows)
+
+    # ── Played rounds of any bracket still in progress ──
     for t in ongoing:
         info = MATCH_PLAY_ROUNDS.get(t[0])
         if not info:
@@ -1663,7 +1729,7 @@ def build_season_schedule_html():
                 "status-next", "Next Round", hide_date=True)
         all_rows += f"""
                 <tr class="sched-note-row">
-                    <td colspan="6" class="sched-note">Rounds 1 through 4 are complete and scored (participation plus points per round won). Points for the remaining rounds will be added as they are played.</td>
+                    <td colspan="6" class="sched-note">Completed rounds are scored (participation plus points per round won). Points for the remaining rounds will be added as they are played.</td>
                 </tr>"""
 
     # ── Upcoming rows ──
@@ -1967,6 +2033,10 @@ def generate_html(standings, tournament_names, player_data, player_events, playe
     .top10-table {{ width: 100%; font-size: 13px; }}
     .top10-table thead th {{ padding: 8px 10px; font-size: 11px; }}
     .top10-table tbody td {{ padding: 6px 10px; }}
+    .qualifier-sub {{
+        font-size: 11px; font-weight: 600; color: #264636;
+        margin: -6px 0 8px;
+    }}
     .section-h2 {{
         font-size: 16px; color: #1a472a;
         margin: 16px 0 10px;

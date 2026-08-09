@@ -66,6 +66,14 @@ Auto-detected when column G row 1 = `"Results"`:
 - Ties entirely outside paid places: 0 points
 - All values displayed as per-player only - no team totals or `/pl` caveats
 
+### Match Play Ladders
+
+Scored from `MATCH_PLAY_RESULTS`, not a sheet: participation to every entrant, plus `round_pts[r]` per round won. Flat steps with a 2x kicker at the top of the ladder (recommendations xlsx rows 25-29, the `Field / N` and `Champion` columns):
+- **Lonely Guy** (64 players, 6 rounds): +50 for R1-R5, +100 Champion. Champion = 400/player (50 participation + 350).
+- **2 Man Match Play** (32 teams, 5 rounds): +25 for R1-R3, then 2x on BOTH of the last two - +50 R4 (Semifinals, the win that reaches the final) and +50 R5 (Champion). Champion = 200/player (25 participation + 175).
+
+`fmt_first()` hardcodes the 350 / 175 shown on the schedule page; keep it in sync with `round_pts`.
+
 ## Places Paid Rule (Standard Events)
 
 For standard events (Individual, 2-Man, 3-Man, 4-Man): target **1/3 of the field** getting performance points.
@@ -78,9 +86,13 @@ For standard events (Individual, 2-Man, 3-Man, 4-Man): target **1/3 of the field
 ## Schedule Sections
 
 Three sections in Season Schedule & Points:
-- **Completed**: tournaments with results, plus cancelled events as `Cancelled*`
-- **Ongoing**: active match play brackets with deadline disclaimer
+- **Completed**: tournaments with results, plus cancelled events as `Cancelled*`, plus finished match play brackets (one row spanning `done_dates`, sorted in by `sort_date`)
+- **Ongoing**: match play brackets still in progress, with deadline disclaimer. Only renders while at least one bracket is live - `mp_complete()` (final round has a single winner) moves a bracket to Completed
 - **Upcoming**: future tournaments
+
+## Eldo Cup Qualifiers
+
+The overview page's right-hand table is the qualifier list, not a generic leaderboard: **top `QUALIFY_SPOTS` (20) in the final points standings** qualify, remainder of the field is captain's picks. Hard cutoff at 20; if a tie ever straddles it the build prints a warning, since breaking that tie is a club decision, not a scoring rule.
 
 ## Standings
 
