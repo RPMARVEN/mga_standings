@@ -28,8 +28,11 @@
   - `RYDER CUP POINTS 2026.xlsx` - points structure reference
   - `RYDER CUP POINTS 2026 - PROPOSED.xlsx` - proposed restructure (pending committee approval)
 - `archive/` - old-season material (2021/2022, Eldorado FedX) and unused avatar assets
+- `handicaps/` - GHIN Handicap Index pull for Eldo Cup team selection; see its `_context.md`
 
-`sources/`, `points_structure/`, and `archive/` are git-ignored (local-only); only the live build is tracked and deployed.
+`sources/`, `points_structure/`, `archive/`, and `handicaps/` are git-ignored (local-only); only the live build is tracked and deployed.
+
+**`handicaps/` must stay git-ignored** - this repo is public via GitHub Pages, and member names paired with handicap indexes is personal data that must never deploy.
 
 ## Tournament Config Format
 
@@ -89,6 +92,8 @@ Three sections in Season Schedule & Points:
 - **Completed**: tournaments with results, plus cancelled events as `Cancelled*`, plus finished match play brackets (one row spanning `done_dates`, sorted in by `sort_date`)
 - **Ongoing**: match play brackets still in progress, with deadline disclaimer. Only renders while at least one bracket is live - `mp_complete()` (final round has a single winner) moves a bracket to Completed
 - **Upcoming**: future tournaments
+
+The overview's **Season Progress** stat uses the same definition of "done" as the Completed section: events with a results sheet, plus cancelled events, plus match play brackets where `mp_complete()` is true. Counting `sheet_name is not None` alone undercounts, because the brackets score from `MATCH_PLAY_RESULTS` and never get a sheet.
 
 ## Eldo Cup Qualifiers
 

@@ -863,7 +863,16 @@ def build_overview_html(standings, player_data, player_events, rank_changes):
     season_tournaments = [t for t in TOURNAMENTS if t[8] == current_season]
     completed = [t for t in season_tournaments if t[1] is not None]
     total_scheduled = len(season_tournaments)
-    num_completed = len(completed)
+
+    # Season Progress counts every event the season has finished with, matching
+    # the Completed section of the schedule: events with a results sheet, plus
+    # cancelled events, plus match play brackets that have crowned a champion.
+    # Counting sheets alone undercounts - the brackets score from
+    # MATCH_PLAY_RESULTS and never get a sheet_name.
+    num_completed = len([
+        t for t in season_tournaments
+        if t[1] is not None or t[0] in CANCELLED_EVENTS or mp_complete(t[0])
+    ])
 
     # Field sizes per completed tournament
     field_stats = get_field_stats()
