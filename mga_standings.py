@@ -3081,7 +3081,7 @@ def generate_html(standings, tournament_names, player_data, player_events, playe
 <div class="container appendix-container" id="appendix">
     <div class="header">
         <h1>Appendix: Points Breakdown</h1>
-        <div class="subtitle">Ryder Cup Points Structure - {SEASON} Season</div>
+        <div class="subtitle">MGA Points Structure - {SEASON} Season</div>
     </div>
     <div class="appendix">
         {build_appendix_html()}
