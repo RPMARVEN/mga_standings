@@ -1,0 +1,56 @@
+{
+  "2025-11-01": {
+    "high": 66,
+    "low": 52,
+    "wind_avg": 6,
+    "condition": "Overcast"
+  },
+  "2025-12-06": {
+    "high": 46,
+    "low": 39,
+    "wind_avg": 10,
+    "condition": "Overcast"
+  },
+  "2026-01-10": {
+    "high": 50,
+    "low": 39,
+    "wind_avg": 25,
+    "condition": "Clear"
+  },
+  "2026-02-21": {
+    "high": 58,
+    "low": 47,
+    "wind_avg": 18,
+    "condition": "Clear"
+  },
+  "2026-04-11": {
+    "high": 74,
+    "low": 65,
+    "wind_avg": 12,
+    "condition": "Light Drizzle"
+  },
+  "2026-05-02": {
+    "high": 72,
+    "low": 49,
+    "wind_avg": 7,
+    "condition": "Clear"
+  },
+  "2026-06-06": {
+    "high": 81,
+    "low": 70,
+    "wind_avg": 9,
+    "condition": "Light Drizzle"
+  },
+  "2026-07-11": {
+    "high": 96,
+    "low": 78,
+    "wind_avg": 11,
+    "condition": "Clear"
+  },
+  "2026-08-08": {
+    "high": 100,
+    "low": 81,
+    "wind_avg": 9,
+    "condition": "Clear"
+  }
+}

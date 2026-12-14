@@ -15,3 +15,10 @@ IDEAS.md
 
 # Member handicap data (personal info - never publish)
 handicaps/
+
+# Design working files (intake, mock-up screenshots) - local only
+design/
+
+# Locker room QR sign (printed and posted, not part of the site)
+locker_room_sign.html
+locker_room_sign.pdf

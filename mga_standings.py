@@ -9,219 +9,94 @@ import openpyxl
 import os
 import json
 import re
+import runpy
+import sys
 import urllib.request
 from collections import defaultdict
 from datetime import datetime
 
 # ── CONFIG ──────────────────────────────────────────────────────────────────
-RESULTS_FILE = os.path.join(os.path.dirname(__file__), "Results.xlsx")
-OUTPUT_DIR   = os.path.dirname(__file__)
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+SEASONS_DIR = os.path.join(BASE_DIR, "seasons")
+
+# The season the live home page shows. Change this one line at each rollover
+# (see "Season Rollover" in CLAUDE.md).
+CURRENT_SEASON = "2026-27"
+
+# Which season this run builds: `python mga_standings.py` builds the current
+# season, `python mga_standings.py 2025-26` rebuilds a past season's page.
+SEASON = sys.argv[1] if len(sys.argv) > 1 else CURRENT_SEASON
+SEASON_DIR = os.path.join(SEASONS_DIR, SEASON)
+if not os.path.isfile(os.path.join(SEASON_DIR, "config.py")):
+    raise SystemExit(f"No season settings found at {os.path.join(SEASON_DIR, 'config.py')}")
+IS_CURRENT = SEASON == CURRENT_SEASON
+
+# Season settings (the event list, schedule labels, match play brackets) come
+# from seasons/<season>/config.py. That file defines: TOURNAMENTS,
+# SCHEDULE_NOTES, MULTI_DAY_END, CANCELLED_EVENTS, QUALIFY_SPOTS, QUALIFIER_SUB,
+# MATCH_PLAY_RESULTS, MATCH_PLAY_ROUNDS.
+globals().update({
+    k: v for k, v in runpy.run_path(os.path.join(SEASON_DIR, "config.py")).items()
+    if k.isupper()
+})
+
+# The current season's workbook stays at the project root, where results have
+# always been dropped. A past season's workbook is filed in its season folder.
+# Pages follow the same split: current season at the site root, a past season
+# in a folder named for it (served at .../mga_standings/2025-26/).
+if IS_CURRENT:
+    RESULTS_FILE = os.path.join(BASE_DIR, "Results.xlsx")
+    OUTPUT_DIR = BASE_DIR
+else:
+    RESULTS_FILE = os.path.join(SEASON_DIR, "Results.xlsx")
+    OUTPUT_DIR = os.path.join(BASE_DIR, SEASON)
+    os.makedirs(OUTPUT_DIR, exist_ok=True)
+WEATHER_FILE = os.path.join(SEASON_DIR, "weather.json")
+
+# Seasons older than the one being built that have a settings file, newest first.
+# The current page links to these in its footer.
+PAST_SEASONS = sorted(
+    (d for d in os.listdir(SEASONS_DIR)
+     if d < SEASON and os.path.isfile(os.path.join(SEASONS_DIR, d, "config.py"))),
+    reverse=True)
 
 # Course location - Eldorado Country Club, McKinney TX
 COURSE_LAT = 33.1972
 COURSE_LON = -96.6397
 COURSE_NAME = "Eldorado Country Club"
 
-# Tournament definitions:
-# (display_name, sheet_name, event_type, team_size, places_paid, has_flights, date_str, participation_pts, season)
-TOURNAMENTS = [
-    # ── 2025-26 Season ──
-    ("Member-Member '25",      "Member-Member 2025", "2man_mm",  2,  3,  False, "2025-11-01", 25,  "2025-26"),
-    ("2-Man Scramble",         "2-Man Scramble",   "2man",       2,  4,  True,  "2025-12-06", 10,  "2025-26"),
-    ("ABCD Scramble",          "ABCD Scramble",    "4man",       4,  5,  False, "2026-01-10", 10,  "2025-26"),
-    ("2-Man Shamble",          "2-Man Shamble",    "2man",       2,  4,  True,  "2026-02-21", 10,  "2025-26"),
-    ("Lonely Guy - Qualifier", None,               "lonely_guy", 1,  0,  False, "2026-03-07", 0,  "2025-26"),
-    ("Quota",                  "Quota",            "individual", 1,  3,  True,  "2026-04-11", 10,  "2025-26"),
-    ("The Gerald",             "The Gerald",       "individual", 1,  3,  True,  "2026-05-02", 10,  "2025-26"),
-    ("Lonely Guy",             None,               "lonely_guy_mp", 1,  0,  False, "2026-07-12", 50,  "2025-26"),
-    ("2 Man Match Play",       None,               "2man_mp", 2,  0,  False, "2026-05-11", 25,  "2025-26"),
-    ("Member-Member '26",      "Member-Member 2026", "2man_mm",  2,  3,  True,  "2026-06-06", 25,  "2025-26"),
-    ("Presidents Cup",         "Presidents Cup",   "presidents", 1,  5,  True,  "2026-07-11", 50,  "2025-26"),
-    ("6-6-6",                  "6-6-6",            "2man",       2,  4,  True,  "2026-08-08", 10,  "2025-26"),
-    ("Eldo Cup",               None,               "eldo_cup",   0,  0,  False, "2026-09-18", 20,  "2025-26"),
-    # ── 2026-27 Season ──
-    ("Member-Member-Member",   None,               "3man",       3,  4,  False, "2026-10-17", 10,  "2026-27"),
-    ("2-Man RWB",              None,               "2man",       2,  4,  False, "2026-11-14", 10,  "2026-27"),
-    ("Mulligan",               None,               "individual", 1,  4,  False, "2026-12-12", 10,  "2026-27"),
-]
+# The live site. The QR code on the page, the PDF and the locker room sign all
+# point here, so the code never needs reprinting when a new season starts.
+SITE_URL = "https://rpmarven.github.io/mga_standings/"
 
-# Schedule annotations
-SCHEDULE_NOTES = {
-    "Eldo Cup": "Qualification / Captain's picks",
-    "6-6-6": "Last qualifying event",
-}
 
-MULTI_DAY_END = {
-    "Member-Member '25": "2025-11-02",
-    "Member-Member '26": "2026-06-07",
-    "Presidents Cup": "2026-07-12",
-    "Eldo Cup": "2026-09-20",
-}
+def qr_svg(url, color="#123d35", quiet=4):
+    """QR code for a web address as an inline SVG picture, or "" if the QR tool
+    (reportlab) is not installed. Dark squares in the club green on white."""
+    try:
+        from reportlab.graphics.barcode import qr
+    except ImportError:
+        return ""
+    code = qr.QrCode(url, qrLevel="M")
+    code.qr.make()
+    n = code.qr.getModuleCount()
+    size = n + 2 * quiet
+    path = "".join(
+        f"M{c + quiet},{r + quiet}h1v1h-1z"
+        for r in range(n) for c in range(n) if code.qr.isDark(r, c))
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {size} {size}" '
+            f'shape-rendering="crispEdges" role="img" aria-label="QR code that opens the MGA standings page">'
+            f'<rect width="{size}" height="{size}" fill="#ffffff"/>'
+            f'<path d="{path}" fill="{color}"/></svg>')
 
-CANCELLED_EVENTS = {"Lonely Guy - Qualifier"}
 
-# Eldo Cup field: the top N in the final points standings qualify, the rest of
-# the field is captain's picks. Confirmed at 20 for the 2025-26 season.
-QUALIFY_SPOTS = 20
+# The +/- column shows how many places a player moved since the previous event.
+# Early in a season every move is huge and says little, so the column is hidden
+# until this many events are scored (Ryan 2026-12-14: "wait a few tournaments").
+RANK_CHANGE_MIN_EVENTS = 4
 
-# ── Match-play bracket results ───────────────────────────────────────────────
-# Entered manually from the GolfGenius bracket JPGs (sources/Lonely_Guy_*.jpg,
-# sources/2_Man_Match_Play_*.jpg). Each round win is scored as it completes;
-# remaining rounds are appended to round_winners as they are played. Both
-# brackets are now complete (champions crowned).
-#
-# Per-player scoring (points_structure/RYAN PARKS RYDER CUP RECOMMENDATIONS.xlsx,
-# rows 25-29 - the "Field / N" / "Champion" columns):
-#   - Participation (set per-tournament in TOURNAMENTS) to EVERY entrant.
-#   - round_pts[r] added for each round r the player/team WON.
-#   Each round win is a flat step on the ladder, with a 2x kicker at the top.
-#   Lonely Guy: 64-player field, 6 rounds. +50 for R1-R5, +100 for the Champion
-#               (the only 2x on this ladder). R1 Field/32, R2 Field/16,
-#               R3 Field/8 (Round of 16, Jun 14), R4 Field/4 (Quarterfinals,
-#               Jul 12), R5 Field/2 (Semifinals), R6 Champion.
-#               Champion = 400/player (50 participation + 350 round points).
-#   2 Man MP:   32-team field, 5 rounds. +25 for R1-R3, then BOTH of the last
-#               two rounds pay 2x: +50 for R4 Field/2 (Semifinals - the win that
-#               puts a team in the final) and +50 for R5 Champion.
-#               R1 Field/16, R2 Field/8, R3 Field/4 (Quarterfinals).
-#               Champion = 200/player (25 participation + 175 round points).
-# Names are normalized to the canonical "Last, First" roster used across events.
+# Event types scored from MATCH_PLAY_RESULTS (a bracket) and not from a sheet.
 MATCH_PLAY_TYPES = {"lonely_guy_mp", "2man_mp"}
-
-MATCH_PLAY_RESULTS = {
-    "Lonely Guy": {
-        "round_pts": [50, 50, 50, 50, 50, 100],
-        "entrants": [
-            # 32 R1 matches (winner listed first in each pair)
-            "Parks, Ryan", "Trevino, Bradley",
-            "Harnett, William", "Dorrance, Will",
-            "Wojnas, Jay", "Lanford, Mike",
-            "Ludwig, George", "Collins, Don",
-            "Harper, Ron", "Byrns, Ray",
-            "Jones, Brent", "Phillips, Jason",
-            "Russell, Jr", "Kelley, Mike",
-            "Cottam, Ryan", "Tryggestad, Devon",
-            "Quarles, Aaron", "Badgley, Rick",
-            "Bolen, Trey", "Peirson, Matt",
-            "Fry, Brett", "Rush, Jim",
-            "Wells, Daniel", "McCall, Cam",
-            "Parks, Mike", "Nelson, Brandon",
-            "Coffin, Greg", "Liepins, Eric",
-            "Donovan, John", "Girot, Robert",
-            "Bruegel, Michael", "Novich, Darren",
-            "Newbrough, Stu", "Hawley, Clay",
-            "Spencer, Steve", "Novak, Dite",
-            "Finnin, Michael", "Cross, Jeremy",
-            "Lowe, Kevin", "Dunsworth, Michael",
-            "Harless, Garrett", "Mendoza, Daniel",
-            "Girot, Geoffrey", "Tredinnick, Rick",
-            "Brown, Chris", "Ampaipitakwong, Pete",
-            "Finn, Kelly", "Agnew, Mark",
-            "Dowling, Patrick", "Weiss, Brian",
-            "Miles, Ryan", "Recker, Thomas",
-            "Anders, Ken", "Kiernan, John",
-            "Bennett, Dustan", "Lavalette, John",
-            "Morrone, Jeff", "Flanders, Andrew",
-            "Locke, Tom", "Thomas, Bobby",
-            "Butler, Terry", "Moore, Joseph",
-            "Michelsen, John", "Larkin, Tripp",
-        ],
-        "round_winners": [
-            # R1 winners (32)
-            [
-                "Parks, Ryan", "Harnett, William", "Wojnas, Jay", "Ludwig, George",
-                "Harper, Ron", "Jones, Brent", "Russell, Jr", "Cottam, Ryan",
-                "Quarles, Aaron", "Bolen, Trey", "Fry, Brett", "Wells, Daniel",
-                "Parks, Mike", "Coffin, Greg", "Donovan, John", "Bruegel, Michael",
-                "Newbrough, Stu", "Spencer, Steve", "Finnin, Michael", "Lowe, Kevin",
-                "Harless, Garrett", "Girot, Geoffrey", "Brown, Chris", "Finn, Kelly",
-                "Dowling, Patrick", "Miles, Ryan", "Anders, Ken", "Bennett, Dustan",
-                "Morrone, Jeff", "Locke, Tom", "Butler, Terry", "Michelsen, John",
-            ],
-            # R2 winners (16)
-            [
-                "Harnett, William", "Ludwig, George", "Jones, Brent", "Cottam, Ryan",
-                "Quarles, Aaron", "Wells, Daniel", "Parks, Mike", "Bruegel, Michael",
-                "Spencer, Steve", "Lowe, Kevin", "Harless, Garrett", "Brown, Chris",
-                "Miles, Ryan", "Anders, Ken", "Morrone, Jeff", "Butler, Terry",
-            ],
-            # R3 winners (8) - Round of 16, played Jun 14
-            [
-                "Harnett, William", "Jones, Brent", "Quarles, Aaron", "Bruegel, Michael",
-                "Lowe, Kevin", "Brown, Chris", "Anders, Ken", "Butler, Terry",
-            ],
-            # R4 winners (4) - Quarterfinals, played Jul 12 (semifinalists)
-            [
-                "Harnett, William", "Bruegel, Michael", "Brown, Chris", "Butler, Terry",
-            ],
-            # R5 winners (2) - Semifinals (finalists)
-            # Harnett def. Bruegel; Brown def. Butler
-            [
-                "Harnett, William", "Brown, Chris",
-            ],
-            # R6 winner (1) - Final: Harnett def. Brown
-            [
-                "Harnett, William",
-            ],
-        ],
-    },
-    "2 Man Match Play": {
-        # R4 (Semifinals) and R5 (Champion) both pay the 2x step: 100/50 team/player
-        "round_pts": [25, 25, 25, 50, 50],
-        "entrants": [
-            # 32 R1 matches (winner listed first in each pair)
-            "Harless, Garrett + Harnett, William", "Girot, Geoffrey + Girot, Robert",
-            "Brown, Chris + Finnin, Michael", "Tryggestad, Devon + Cross, Jeremy",
-            "Ludwig, George + Novak, Dite", "Agnew, Mark + Morrone, Jeff",
-            "Trevino, Bradley + Quarles, Aaron", "Alt, Kyle + Switser, Chris",
-            "Dunsworth, Michael + Wells, Daniel", "Dowling, Patrick + Ampaipitakwong, Pete",
-            "Wojnas, Jay + Locke, Tom", "Terranova, Adrian + Newbrough, Stu",
-            "Dorrance, Will + Springer, Chris", "Rush, Jim + Avila, Tom",
-            "Lang, Stuart + Adler, John", "Bausch, Marty + Thomas, Bobby",
-            "Anders, Ken + Kiernan, John", "Parks, Mike + Cottam, Ryan",
-            "Byrns, Ray + Desing, Patrick", "Bolen, Trey + Mueller, Shawn",
-            "Coffin, Greg + Hawley, Clay", "Jones, Brent + Lowe, Kevin",
-            "Swartz, Michael + Spencer, Steve", "Butler, Terry + Kelley, Mike",
-            "Jones, Steve + Meredith, Mike", "Phillips, Jason + Larkin, Tripp",
-            "Bruegel, Michael + Strickland, Joshua", "Nelson, Brandon + Badgley, Rick",
-            "Recker, Thomas + Russell, Jr", "Wood, Peter + Lanford, Mike",
-            "Collins, Don + Lavalette, John", "Novich, Darren + Reyes, Marvin",
-        ],
-        "round_winners": [
-            # R1 winning teams (16)
-            [
-                "Harless, Garrett + Harnett, William", "Alt, Kyle + Switser, Chris",
-                "Dunsworth, Michael + Wells, Daniel", "Dorrance, Will + Springer, Chris",
-                "Rush, Jim + Avila, Tom", "Anders, Ken + Kiernan, John",
-                "Parks, Mike + Cottam, Ryan", "Coffin, Greg + Hawley, Clay",
-                "Jones, Brent + Lowe, Kevin", "Swartz, Michael + Spencer, Steve",
-                "Phillips, Jason + Larkin, Tripp", "Bruegel, Michael + Strickland, Joshua",
-                "Nelson, Brandon + Badgley, Rick", "Recker, Thomas + Russell, Jr",
-                "Wood, Peter + Lanford, Mike", "Collins, Don + Lavalette, John",
-            ],
-            # R2 winning teams (8)
-            [
-                "Dunsworth, Michael + Wells, Daniel", "Dorrance, Will + Springer, Chris",
-                "Rush, Jim + Avila, Tom", "Anders, Ken + Kiernan, John",
-                "Jones, Brent + Lowe, Kevin", "Swartz, Michael + Spencer, Steve",
-                "Nelson, Brandon + Badgley, Rick", "Collins, Don + Lavalette, John",
-            ],
-            # R3 winning teams (4) - Quarterfinals
-            [
-                "Anders, Ken + Kiernan, John", "Dorrance, Will + Springer, Chris",
-                "Collins, Don + Lavalette, John", "Jones, Brent + Lowe, Kevin",
-            ],
-            # R4 winning teams (2) - Semifinals (finalists)
-            [
-                "Dorrance, Will + Springer, Chris", "Jones, Brent + Lowe, Kevin",
-            ],
-            # R5 winning team (1) - Final: Dorrance + Springer def. Jones + Lowe
-            [
-                "Dorrance, Will + Springer, Chris",
-            ],
-        ],
-    },
-}
 
 
 def event_has_data(t):
@@ -235,36 +110,6 @@ def mp_complete(display_name):
     return bool(mp) and bool(mp["round_winners"]) and len(mp["round_winners"][-1]) == 1
 
 
-# Schedule display for the match-play brackets. A finished bracket (mp_complete)
-# renders as one Completed row spanning done_dates, with the champion's round
-# points from fmt_first. A bracket still running renders the played rounds under
-# Completed (done_label / done_best) plus an Ongoing row for the next round.
-# Update done_* and next_round / next_date as later rounds finish.
-MATCH_PLAY_ROUNDS = {
-    "Lonely Guy": {
-        "label": "Lonely Guy",
-        "team_size": 1,
-        "done_dates": "Apr 30 - Aug 2",
-        "sort_date": "2026-08-02",   # bracket completion, for Completed ordering
-        # done_label / done_best only render while a bracket is mid-flight
-        "done_label": "Rounds 1-6",
-        "done_best": "350",   # champion's round points per player (participation shown separately)
-        "part": "50",
-        "next_round": None,
-        "next_date": None,
-    },
-    "2 Man Match Play": {
-        "label": "2 Man Match Play",
-        "team_size": 2,
-        "done_dates": "Mar 21 - Aug 2",
-        "sort_date": "2026-08-02",
-        "done_label": "Rounds 1-5",
-        "done_best": "175",
-        "part": "25",
-        "next_round": None,
-        "next_date": None,
-    },
-}
 
 # Points tables (per-player values, already divided)
 # From "points_structure/RYAN PARKS RYDER CUP RECOMMENDATIONS.xlsx"
@@ -326,10 +171,39 @@ WMO_CODES = {
 }
 
 
+def _load_weather_file():
+    try:
+        with open(WEATHER_FILE, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
 def fetch_weather(date_str):
-    """Fetch weather for a tournament date (morning to early afternoon). Returns dict or None."""
+    """Weather for a tournament date. Returns dict or None.
+
+    The first successful lookup for a date is saved to the season's
+    weather.json and reused from then on. The weather service revises its
+    history, so looking the same day up again months later returns slightly
+    different numbers; saving the first answer keeps a published page stable
+    and lets a past season rebuild with no network.
+    """
     if not date_str:
         return None
+    saved = _load_weather_file()
+    if date_str in saved:
+        return saved[date_str]
+    w = _fetch_weather_live(date_str)
+    if w:
+        saved[date_str] = w
+        with open(WEATHER_FILE, "w", encoding="utf-8", newline="\n") as f:
+            json.dump(dict(sorted(saved.items())), f, indent=2)
+            f.write("\n")
+    return w
+
+
+def _fetch_weather_live(date_str):
+    """Fetch weather for a tournament date (morning to early afternoon). Returns dict or None."""
     try:
         url = (f"https://archive-api.open-meteo.com/v1/archive?"
                f"latitude={COURSE_LAT}&longitude={COURSE_LON}"
@@ -367,7 +241,12 @@ def parse_position(pos_val):
         return None, False
     s = str(pos_val).strip()
     is_tie = s.startswith("T")
-    num = int(s.replace("T", ""))
+    try:
+        num = int(s.replace("T", ""))
+    except ValueError:
+        # No finishing place: NC (no card), DNF, WD, DQ. The player entered the
+        # event, so participation still counts, but there is no place to pay.
+        return None, False
     return num, is_tie
 
 
@@ -541,12 +420,20 @@ def parse_flighted_sheet(ws):
     current_flight_rows = []
     in_flight = False
 
-    for row in ws.iter_rows(min_row=1, max_row=ws.max_row, values_only=True):
-        vals = list(row)
+    # Two layouts are in use. The older GolfGenius export has a link in column A
+    # and "Pos." in column B. The 2026-27 sheets start with "Pos." in column A.
+    # Shift the second layout one column right so every reader downstream can
+    # keep using position = vals[1], players = vals[2].
+    all_rows = [list(r) for r in ws.iter_rows(min_row=1, max_row=ws.max_row, values_only=True)]
+    shift = any(r and r[0] is not None and str(r[0]).strip() == "Pos." for r in all_rows)
+
+    for vals in all_rows:
+        if shift:
+            vals = [None] + vals
         # Detect flight header - can be in column A or B depending on sheet format
         is_flight_header = (
             (vals[0] and str(vals[0]).strip().startswith("Flight")) or
-            (vals[1] and str(vals[1]).strip().startswith("Flight"))
+            (len(vals) > 1 and vals[1] and str(vals[1]).strip().startswith("Flight"))
         )
         if is_flight_header:
             if current_flight_rows:
@@ -859,8 +746,7 @@ def format_rank_delta(delta):
 def build_overview_html(standings, player_data, player_events, rank_changes):
     """Build the overview page: left stats + chart, right top 10."""
     total_players = len(standings)
-    current_season = "2025-26"
-    season_tournaments = [t for t in TOURNAMENTS if t[8] == current_season]
+    season_tournaments = [t for t in TOURNAMENTS if t[8] == SEASON]
     completed = [t for t in season_tournaments if t[1] is not None]
     total_scheduled = len(season_tournaments)
 
@@ -901,12 +787,28 @@ def build_overview_html(standings, player_data, player_events, rank_changes):
     if len(standings) > QUALIFY_SPOTS:
         last_in = standings[QUALIFY_SPOTS - 1]["total"]
         first_out = standings[QUALIFY_SPOTS]["total"]
-        if last_in == first_out:
+        if last_in == first_out and not IS_CURRENT:
             print(f"  WARNING: tie at the Eldo Cup cutoff - {last_in:g} pts spans "
                   f"spot {QUALIFY_SPOTS} and beyond; needs a tiebreak.")
 
     top_rows = ""
-    for entry in standings[:QUALIFY_SPOTS]:
+    # While the season is running, players level with the last spot are all shown,
+    # so the list never cuts a tie by alphabet. A closed season keeps the hard cut.
+    # A running season may list fewer than the qualifying spots (OVERVIEW_SPOTS in
+    # the season file) to keep the first screen short; the full field is one
+    # section down.
+    list_spots = globals().get("OVERVIEW_SPOTS", QUALIFY_SPOTS) if IS_CURRENT else QUALIFY_SPOTS
+    shown = standings[:list_spots]
+    if IS_CURRENT and len(standings) > list_spots:
+        cut_total = standings[list_spots - 1]["total"]
+        shown = [e for e in standings if e["total"] >= cut_total]
+    notes = []
+    if len(shown) > list_spots:
+        notes.append(f"{len(shown)} players are listed because several are level on points at spot {list_spots}.")
+    if IS_CURRENT and list_spots < QUALIFY_SPOTS:
+        notes.append(f"The top {QUALIFY_SPOTS} in the final standings qualify. Every player is in Full Standings below.")
+    tie_note = f'<div class="qualifier-note">{" ".join(notes)}</div>' if notes else ""
+    for entry in shown:
         rank = entry["rank"]
         rank_display = f"T{rank}" if any(
             e["rank"] == rank and e["player"] != entry["player"] for e in standings
@@ -1013,12 +915,12 @@ def build_overview_html(standings, player_data, player_events, rank_changes):
         </div>
         <div class="overview-right">
             <h2>Eldo Cup Qualifiers</h2>
-            <div class="qualifier-sub">Top {QUALIFY_SPOTS} in Final Pts Standings</div>
+            <div class="qualifier-sub">{QUALIFIER_SUB.format(n=QUALIFY_SPOTS, shown=list_spots, done=num_completed, total=total_scheduled)}</div>
             <table class="top10-table">
                 <thead>
                     <tr>
                         <th>Rank</th>
-                        <th>+/-</th>
+                        <th class="delta-col">+/-</th>
                         <th>Player</th>
                         <th>Events</th>
                         <th>Total</th>
@@ -1028,6 +930,7 @@ def build_overview_html(standings, player_data, player_events, rank_changes):
                     {top_rows}
                 </tbody>
             </table>
+            {tie_note}
         </div>
     </div>"""
 
@@ -1633,9 +1536,9 @@ def build_season_schedule_html():
             return "-"   # never played, so no 1st-place value to advertise
         # Match play: champion's total round points, participation shown separately.
         # Must stay in sync with MATCH_PLAY_RESULTS round_pts.
-        if "Lonely Guy" in name:
+        if etype == "lonely_guy_mp":
             return "350"   # 5 x 50 + 100 champion
-        if "2 Man Match Play" in name:
+        if etype == "2man_mp":
             return "175"   # 3 x 25 + 50 semifinal + 50 champion
         pts_table = POINTS_TABLE.get((etype, places), {})
         first_pp = pts_table.get(1, 0)
@@ -1655,7 +1558,7 @@ def build_season_schedule_html():
         name, sheet, etype, team_size, places, has_flights, date_str, part_pts, season = t
         if name in CANCELLED_EVENTS:
             cancelled.append(t)
-        elif etype in MATCH_PLAY_TYPES:
+        elif etype in MATCH_PLAY_TYPES and name in MATCH_PLAY_RESULTS:
             (mp_done if mp_complete(name) else ongoing).append(t)
         elif sheet is not None:
             completed.append(t)
@@ -1822,16 +1725,382 @@ def calc_rank_changes(standings, player_data, player_events):
     return changes
 
 
+# Fonts are served from the site's own fonts/ folder (no outside font service).
+# A past season's page sits one folder down, so it reaches up for them.
+FONT_BASE = "fonts/" if IS_CURRENT else "../fonts/"
+
+THEME_CSS = r"""
+    /* ══ Club look (2026-12-14) ═══════════════════════════════════════════════
+       Matches the club's own printed pieces: the 2027 Tournament Calendar
+       (deep green, teal labels, cream paper, Manrope for labels and tables)
+       and the Standing Rules / By-Laws (green table heads, pale green stripes,
+       a green rule under each heading). This block sits last on purpose: it
+       restyles the rules above and changes no layout or behavior. */
+    @font-face {
+        font-family: 'Manrope'; font-style: normal; font-weight: 200 800;
+        font-display: swap; src: url(__FONTS__Manrope.woff2) format('woff2');
+    }
+    :root {
+        --green: #123d35;      /* calendar deep green */
+        --green-deep: #0a2b25;
+        --teal: #0e7c7b;       /* calendar label teal */
+        --paper: #fbf8f1;      /* page */
+        --card: #fffdf8;       /* panels */
+        --cream: #f7f1e5;      /* text on green */
+        --line: #d8d3c8;
+        --line-soft: #e6e9e3;
+        --stripe: #f1f5f2;     /* Standing Rules table stripe */
+        --wash: #e7efe9;
+        --muted: #4f5c54;
+        --tan: #6f6654;
+        --ink: #1c2a25;
+        /* Titles use the page's original font (Ryan 2026-12-14: the calendar's
+           typeface was hard to read on screen). */
+        --head: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        --sans: 'Manrope', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    body { font-family: var(--sans); background: var(--paper); color: var(--ink); }
+    input, button { font-family: var(--sans); }
+    .container {
+        background: var(--card); border: 1px solid var(--line);
+        border-radius: 6px; box-shadow: none; margin: 0 auto 20px;
+    }
+
+    /* Section heading: bold title, green rule, a plain line under it */
+    .header {
+        background: transparent; text-align: left; border-bottom: none;
+        padding: 30px 40px 4px;
+    }
+    .header h1 {
+        font-family: var(--head); font-weight: 700; font-size: 28px; line-height: 1.15;
+        letter-spacing: 0; color: var(--green);
+        padding-bottom: 10px; margin-bottom: 8px; border-bottom: 2px solid var(--green);
+    }
+    .header .subtitle {
+        font-family: var(--head); font-weight: 500;
+        font-size: 14px; color: var(--muted);
+    }
+
+    /* Page top: the calendar's green band */
+    .header.hero {
+        position: relative; padding: 34px 40px 28px;
+        background: linear-gradient(160deg, var(--green-deep) 0%, var(--green) 70%);
+    }
+    .hero .eyebrow, .hero .hero-tag {
+        font-size: 12px; font-weight: 800; letter-spacing: 0.22em; text-transform: uppercase;
+    }
+    .hero .eyebrow { color: #b9cda9; margin-bottom: 10px; padding-right: 150px; }
+    .hero .hero-tag { position: absolute; top: 22px; right: 40px; color: var(--cream); opacity: 0.85; }
+    .header.hero h1 {
+        font-weight: 700; font-size: 42px; line-height: 1.08; color: var(--cream);
+        border-bottom: none; padding-bottom: 0; margin-bottom: 10px;
+    }
+    .header.hero .subtitle { font-size: 16px; color: #ddd6c6; }
+
+    /* Overview */
+    .overview-left h2, .overview-right h2, .section-h2 {
+        font-family: var(--head); font-weight: 700; font-size: 20px; line-height: 1.2;
+        color: var(--green); border-bottom: 1px solid var(--line); padding-bottom: 8px;
+    }
+    .section-h2 { margin-top: 20px; }
+    .overview-split { padding: 22px 40px 24px; gap: 28px; }
+    .overview-left h2, .overview-right h2 { margin-bottom: 12px; }
+    .top10-table tbody td { padding: 5px 10px; }
+    .stat-card {
+        background: var(--card); border: 1px solid var(--line);
+        border-top: 2px solid var(--teal); border-radius: 4px; padding: 14px 8px 12px;
+    }
+    .stat-number { font-family: var(--head); font-weight: 700; font-size: 30px; line-height: 1.1; color: var(--green); }
+    .stat-label { font-weight: 800; letter-spacing: 0.14em; color: var(--teal); margin-top: 8px; }
+    .qualifier-sub {
+        font-weight: 800; font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase;
+        color: var(--teal); margin: -4px 0 10px;
+    }
+    .fc-card {
+        background: var(--card); border: 1px solid var(--line);
+        border-top: 2px solid var(--teal); border-radius: 4px;
+    }
+    /* Each half of the overview keeps to its own half, however many event cards there are */
+    .overview-left, .overview-right { min-width: 0; }
+    .fc-container { flex-wrap: wrap; justify-content: flex-start; gap: 10px; }
+    .fc-card { flex: 1 1 104px; min-width: 104px; max-width: 150px; }
+    .fc-name { font-family: var(--head); font-weight: 700; font-size: 12px; letter-spacing: 0; color: var(--green); min-height: 30px; line-height: 1.2; }
+    .fc-date { font-size: 10px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--teal); }
+    .fc-field { font-family: var(--head); font-weight: 700; font-size: 26px; color: var(--green); margin-bottom: 4px; }
+    .fc-field-label { font-weight: 600; color: var(--tan); }
+    /* Share: QR code to the live page */
+    .share {
+        max-width: 1200px; margin: 0 auto 20px; padding: 12px 40px;
+        display: flex; align-items: center; gap: 18px;
+        background: var(--card); border: 1px solid var(--line); border-radius: 6px;
+    }
+    .share-qr { width: 84px; height: 84px; flex-shrink: 0; }
+    .share-qr svg, .hero-qr svg { display: block; width: 100%; height: 100%; }
+    .share-label { font-size: 11px; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase; color: var(--teal); margin-bottom: 4px; }
+    .share-line { font-size: 14px; color: var(--ink); }
+    .hero-qr { display: none; }
+    @media print {
+        .share { display: none; }
+        .hero-qr {
+            display: block; position: absolute; right: 20px; top: 34px; width: 84px; text-align: center;
+        }
+        .hero-qr svg { width: 84px; height: 84px; }
+        .hero-qr span { display: block; margin-top: 4px; font-size: 7px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--cream); }
+    }
+    @media (max-width: 768px) { .share { padding: 10px 16px; gap: 14px; margin-bottom: 12px; } .share-qr { width: 72px; height: 72px; } .share-line { font-size: 13px; } }
+    @media (max-width: 520px) { .flight-tables-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 350px) {
+        .no-delta .top10-table { table-layout: fixed !important; }
+        .no-delta .top10-table td.player { white-space: normal !important; }
+        .top10-table thead th { letter-spacing: 0; font-size: 9px; }
+        thead th { min-width: 0; padding-left: 3px; padding-right: 3px; }
+    }
+    /* The round Jump To button sits bottom right, clear of left-aligned text */
+    @media (max-width: 1539px) { .toc-toggle { left: auto; right: 14px; } .toc { left: auto; right: 14px; } }
+    .no-delta .delta-col, .no-delta td.rank-delta { display: none !important; }
+    .qualifier-note { font-size: 12px; color: var(--muted); margin-top: 10px; }
+    .fc-temps { color: var(--ink); }
+    .fc-wind { color: var(--muted); }
+    .next-up {
+        background: var(--green); border-left: none; border-radius: 4px;
+        padding: 14px 20px; margin-top: 14px;
+    }
+    .next-up h3 { font-weight: 800; letter-spacing: 0.2em; color: #b9cda9; margin-bottom: 6px; }
+    .next-up-name { font-family: var(--head); font-weight: 700; font-size: 22px; line-height: 1.2; color: var(--cream); }
+    .next-up-date { color: var(--cream); font-size: 13px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+    .next-up-meta { color: #cfd8cf; }
+
+    /* Tables: Standing Rules style */
+    thead th,
+    .standings-container thead th,
+    .schedule-table thead th,
+    .flight-table thead th {
+        background: var(--green); color: #fff; border-bottom: none; box-shadow: none;
+        font-weight: 600; letter-spacing: 0.06em;
+    }
+    tbody tr, .schedule-table tbody tr { border-bottom: 1px solid var(--line-soft); }
+    tbody tr:nth-child(even), .schedule-table tbody tr:nth-child(even),
+    .flight-table tbody tr:nth-child(even) { background: var(--stripe); }
+    tbody tr:hover, tbody tr:nth-child(even):hover { background: var(--wash); }
+    td.rank { color: var(--green); font-weight: 800; }
+    td.player { font-weight: 600; color: var(--ink); }
+    td.events { color: var(--muted); }
+    td.pts, td.total, td.rank, td.events, .sched-pts, .flight-pts { font-variant-numeric: tabular-nums; }
+    td.total { color: var(--green); font-weight: 800; background: var(--wash); }
+    td.rank-delta.up { color: var(--teal); }
+    td.rank-delta.down { color: var(--tan); font-weight: 800; }
+    td.rank-delta.flat { color: #b9b3a6; }
+    td.rank-delta.new { color: var(--teal); font-weight: 800; }
+    .standings-footer { color: var(--muted); border-top: 1px solid var(--line); padding: 10px 14px; }
+    .mobile-tip { color: var(--teal); background: var(--stripe); border-bottom: 1px solid var(--line-soft); margin-top: 14px; }
+    .empty-season { font-family: var(--head); font-size: 16px; color: var(--muted); }
+    .standings-search input { border-color: var(--line); background: #fff; border-radius: 4px; }
+    .standings-search input:focus { border-color: var(--teal); box-shadow: 0 0 0 2px #d5e9e7; }
+    .standings-search button { border-color: var(--line); background: var(--card); color: var(--muted); border-radius: 4px; }
+    .detail-row > td { background: var(--stripe); }
+    .detail-item { border-bottom-color: var(--line-soft); }
+    .detail-label { color: var(--teal); font-weight: 800; letter-spacing: 0.12em; }
+    .detail-value { color: var(--green); }
+    .detail-caret { color: var(--teal); }
+    .part-tip-h { color: var(--teal); letter-spacing: 0.12em; }
+    .pt-chk { color: var(--teal); }
+    .pt-pp { color: var(--green); }
+
+    /* Schedule */
+    .schedule { padding: 18px 40px 26px; }
+    .schedule-table { font-size: 13px; }
+    .schedule-table thead th { font-size: 11px; padding: 9px 8px; }
+    .schedule-table td { padding: 8px 8px; }
+    .sched-date { color: var(--teal); font-weight: 800; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; }
+    .sched-name { font-family: var(--head); font-weight: 600; font-size: 14px; color: var(--green); }
+    .sched-format { color: var(--muted); }
+    .sched-pts, .sched-part { font-size: 13px; color: var(--ink); }
+    .sched-section-row td { background: var(--card); border-bottom: 1px solid var(--line); padding-top: 22px; }
+    .sched-section-row:first-child td { padding-top: 14px; }
+    .sched-section { font-size: 11px; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase; color: var(--teal); }
+    .sched-note-row td { background: var(--card); }
+    .sched-note { color: var(--muted); }
+    .status-played, .status-next, .status-upcoming, .status-note, .status-cancelled {
+        font-size: 10px; font-weight: 800; letter-spacing: 0.06em; padding: 3px 9px; border-radius: 3px; white-space: nowrap;
+    }
+    .status-played { background: var(--wash); color: var(--green); }
+    .status-next { background: var(--teal); color: #fff; }
+    .status-upcoming { background: transparent; color: var(--muted); border: 1px solid var(--line); }
+    .status-note { background: transparent; color: var(--tan); font-weight: 600; letter-spacing: 0; padding: 0; }
+    .status-cancelled { background: #fff8e1; color: #8a6100; }
+
+    /* Event Spotlight and Points */
+    .spotlight-info { padding: 18px 40px 0; }
+    .spotlight-info h3, .appendix-card h3 { font-family: var(--head); font-weight: 700; font-size: 17px; color: var(--green); }
+    .spotlight-date { font-size: 11px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--teal); margin-bottom: 4px; }
+    .spotlight-meta, .spotlight-note { color: var(--muted); font-size: 12px; }
+    .spotlight-structure { background: var(--stripe); color: var(--green); border-left: 3px solid #7fa08c; border-radius: 0; font-size: 12px; padding: 6px 12px; }
+    .flight-tables-grid { padding: 14px 40px 28px; }
+    .flight-table-wrap { background: var(--card); border: 1px solid var(--line); border-radius: 4px; }
+    .flight-table { font-size: 12px; }
+    .flight-table .flight-subhead th { background: var(--card); color: var(--teal); font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; border-bottom: 1px solid var(--line); }
+    .flight-table td { border-bottom: 1px solid var(--line-soft); }
+    .flight-pts { color: var(--green); font-weight: 800; }
+    .appendix { padding: 20px 40px 28px; }
+    .appendix-card { background: var(--card); border: 1px solid var(--line); border-top: 2px solid var(--teal); border-radius: 4px; padding: 16px; }
+    .appendix-card .tourney-date { font-size: 10px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--teal); margin-bottom: 4px; }
+    .appendix-card .tourney-meta, .appendix-card .tourney-field { font-size: 11px; color: var(--muted); }
+    .appendix-card .tourney-payout { font-size: 11px; color: var(--green); }
+    .appendix-card thead th { padding: 5px 6px; }
+    .appendix-card tbody td { padding: 4px 6px; }
+    .appendix-footer, .schedule-footer { background: var(--stripe); color: var(--green); border-left: 3px solid #7fa08c; border-radius: 0; text-align: left; }
+
+    /* Jump To menu and footer */
+    .toc { background: var(--card); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 2px 10px rgba(18,61,53,0.10); }
+    .toc-title { color: var(--teal); font-weight: 800; letter-spacing: 0.18em; }
+    .toc a { color: var(--green); border-radius: 3px; }
+    .toc a:hover, .toc a.active { background: var(--stripe); }
+    .toc a.active { color: var(--green); border-left-color: var(--teal); }
+    .toc-toggle { background: var(--green); }
+    .season-footer { color: var(--tan); }
+    .season-footer a { color: var(--muted); }
+    .season-footer a:hover { color: var(--green); }
+
+    @media (max-width: 768px) {
+        .container { margin-bottom: 12px; }
+        .header { padding: 20px 16px 2px; }
+        .header h1 { font-size: 22px; }
+        .header .subtitle { font-size: 13px; }
+        .header.hero { padding: 40px 18px 20px; }
+        .overview-split { padding: 14px 16px 16px; gap: 14px; }
+        .top10-table tbody td { padding: 5px 4px; }
+        /* Names stay on one line: let the name column take the room it needs */
+        .no-delta .top10-table { table-layout: auto; }
+        .no-delta .top10-table td.player { white-space: nowrap; }
+        .header.hero h1 { font-size: 28px; }
+        .header.hero .subtitle { font-size: 14px; }
+        .hero .eyebrow, .hero .hero-tag { font-size: 10px; letter-spacing: 0.16em; }
+        .hero .eyebrow { padding-right: 0; }
+        .hero .hero-tag { top: 16px; right: 18px; }
+        .overview-left h2, .overview-right h2, .section-h2 { font-size: 18px; }
+        .stat-number { font-size: 24px; }
+        .fc-name { font-size: 12px; }
+        .fc-card { flex: 1 1 calc(33.333% - 10px); min-width: 0; max-width: none; }
+        .schedule { padding: 12px 12px 18px; }
+        /* Phone schedule: six columns in a narrow screen, so each gets a set share
+           of the width and the small text steps down one size */
+        .schedule-table { font-size: 11px; table-layout: fixed; }
+        .schedule-table thead th { font-size: 8.5px; letter-spacing: 0; padding: 7px 2px; min-width: 0; }
+        .schedule-table td { padding: 7px 2px; overflow-wrap: anywhere; }
+        .schedule-table th:nth-child(1) { width: 15%; }
+        .schedule-table th:nth-child(2) { width: 27%; }
+        .schedule-table th:nth-child(3) { width: 17%; }
+        .schedule-table th:nth-child(4) { width: 11%; }
+        .schedule-table th:nth-child(5) { width: 10%; }
+        .schedule-table th:nth-child(6) { width: 20%; }
+        .sched-name { font-size: 12px; }
+        .sched-date { font-size: 9.5px; letter-spacing: 0; }
+        .sched-pts, .sched-part { font-size: 11px; }
+        .sched-format { font-size: 10.5px; }
+        .status-played, .status-next, .status-upcoming, .status-cancelled { font-size: 8.5px; padding: 2px 4px; letter-spacing: 0; }
+        .status-note, .status-cancelled { font-size: 9px; white-space: normal; display: inline-block; line-height: 1.25; }
+        .spotlight-info { padding: 12px 16px 0; }
+        .flight-tables-grid { padding: 10px 16px 18px; }
+        .appendix { padding: 14px 16px 18px; }
+    }
+    @media print {
+        body { background: #fff; }
+        .container { border: none; margin: 0 auto; background: #fff; }
+        .header { padding: 14px 20px 2px; }
+        .header h1 { font-size: 22px; padding-bottom: 6px; margin-bottom: 4px; }
+        .header .subtitle { font-size: 13px; }
+        .header.hero { padding: 22px 20px 18px; }
+        .header.hero h1 { font-size: 28px; }
+        .header.hero .subtitle { font-size: 14px; }
+        .hero .hero-tag { top: 12px; right: 20px; }
+        tbody tr:nth-child(even) { background: var(--stripe); }
+        .schedule { padding: 8px 20px 10px; }
+        .schedule-table { font-size: 11px; }
+        .schedule-table td { padding: 4px 8px; }
+        .sched-name { font-size: 12px; }
+        .sched-section-row td { padding-top: 10px; }
+        .toc, .toc-toggle { display: none !important; }
+    }
+""".replace("__FONTS__", FONT_BASE)
+
+
 def generate_html(standings, tournament_names, player_data, player_events, player_detail):
     """Generate standings HTML file."""
     now = datetime.now().strftime("%B %d, %Y %I:%M %p")
     rank_changes = calc_rank_changes(standings, player_data, player_events)
+
+    # The +/- column (places moved since the previous event) stays hidden until
+    # the season has enough events for a move to mean something.
+    events_scored = sum(1 for t in TOURNAMENTS if event_has_data(t))
+    body_class = "" if events_scored >= RANK_CHANGE_MIN_EVENTS else "no-delta"
+
+    # A past season's page is a record, so it carries no "Updated" time: that
+    # would show the day it was last rebuilt, not the day the season ended.
+    if IS_CURRENT:
+        season_subtitle = f"{SEASON} Season - Updated {now}"
+    else:
+        season_subtitle = f"{SEASON} Season - Final Standings"
+
+    # Quiet footer link between seasons. The current page points at past
+    # seasons; a past season's page points back at the current one.
+    if IS_CURRENT:
+        links = " &middot; ".join(f'<a href="{s}/">{s}</a>' for s in PAST_SEASONS)
+        season_footer = f'<div class="season-footer">Past seasons: {links}</div>' if links else ""
+    else:
+        season_footer = ('<div class="season-footer">'
+                         f'This page is the final record of the {SEASON} season. '
+                         '<a href="../">Current standings</a></div>')
+
+    # Share: a QR code that opens the live standings. On screen it sits right
+    # under the overview; on the printed PDF it also rides in the green band, so a
+    # posted printout can be scanned. Only the current page carries it.
+    qr = qr_svg(SITE_URL) if IS_CURRENT else ""
+    share_block = ""
+    hero_qr = ""
+    if qr:
+        share_block = f"""<div class="share">
+    <div class="share-qr">{qr}</div>
+    <div class="share-text">
+        <div class="share-label">Share</div>
+        <div class="share-line">Point a phone camera at the code to open the current standings.</div>
+    </div>
+</div>"""
+        hero_qr = f'<div class="hero-qr">{qr}<span>Scan for live standings</span></div>'
+
+    # Before the first event of a season is scored there is nothing to rank.
+    # The tip and the name search only make sense once there are players.
+    if standings:
+        standings_tools = """<div class="mobile-tip">Tap or click a player to see their event-by-event results</div>
+    <div class="standings-search">
+        <input id="nameSearch" type="text" placeholder="Find your name..." autocomplete="off" spellcheck="false">
+        <button id="nameClear" type="button">Clear</button>
+        <span class="search-count" id="searchCount"></span>
+    </div>"""
+    else:
+        standings_tools = ('<div class="empty-season">Standings begin once the first '
+                           'event of the season is scored.</div>')
+
+    # Event Spotlight needs a played event; leave the section out until there is one.
+    spotlight_inner = build_event_spotlight_html(player_data, player_events)
 
     # Find latest event name for spotlight
     played = [(i, t) for i, t in enumerate(TOURNAMENTS) if t[1] is not None]
     latest_event_name = played[-1][1][0] if played else ""
 
     tourney_headers = "".join(f"<th>{t}</th>" for t in tournament_names)
+
+    spotlight_section = ""
+    spotlight_link = ""
+    if spotlight_inner:
+        spotlight_link = '<a href="#spotlight" data-sec="spotlight">Event Spotlight</a>'
+        spotlight_section = f"""<!-- Event Spotlight -->
+<div class="container spotlight-container" id="spotlight">
+    <div class="header">
+        <h1>Event Spotlight: {latest_event_name}</h1>
+        <div class="subtitle">Most Recent Tournament</div>
+    </div>
+    {spotlight_inner}
+</div>"""
 
     # All players in one table, ranked
     placement_standings = standings
@@ -1915,7 +2184,7 @@ def generate_html(standings, tournament_names, player_data, player_events, playe
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MGA Ryder Cup Points Standings 2025-26</title>
+<title>MGA Points Standings {SEASON}</title>
 <style>
     * {{ margin: 0; padding: 0; box-sizing: border-box; }}
     body {{
@@ -2004,6 +2273,16 @@ def generate_html(standings, tournament_names, player_data, player_events, playe
         font-weight: 700; color: #1a472a;
         font-size: 15px; background: #f0f7f2;
     }}
+    .season-footer {{
+        max-width: 1200px; margin: 18px auto 6px; text-align: center;
+        font-size: 12px; color: #8a8f8c;
+    }}
+    .season-footer a {{ color: #6b726e; text-decoration: underline; }}
+    .season-footer a:hover {{ color: #1a472a; }}
+    .empty-season {{
+        text-align: center; padding: 28px 20px; font-size: 15px; color: #555;
+    }}
+    @media print {{ .season-footer {{ display: none !important; }} }}
     .footer {{
         text-align: center; padding: 15px;
         font-size: 12px; color: #888;
@@ -2554,48 +2833,48 @@ def generate_html(standings, tournament_names, player_data, player_events, playe
     }}
     .pt-chk {{ color: #1a7f3e; font-weight: 700; }}
     .pt-pp {{ margin-left: auto; color: #1a472a; font-weight: 700; padding-left: 16px; }}
-
+{THEME_CSS}
 </style>
 </head>
-<body>
+<body class="{body_class}">
 
 <nav class="toc" id="toc">
     <div class="toc-title">Jump to</div>
     <a href="#overview" data-sec="overview">Overview</a>
     <a href="#standings" data-sec="standings">Full Standings</a>
     <a href="#schedule" data-sec="schedule">Schedule</a>
-    <a href="#spotlight" data-sec="spotlight">Event Spotlight</a>
+    {spotlight_link}
     <a href="#appendix" data-sec="appendix">Points</a>
 </nav>
 <button class="toc-toggle" id="tocToggle" aria-label="Jump to section">&#9776;</button>
 
 <!-- PAGE 1: Overview -->
 <div class="container" id="overview">
-    <div class="header">
-        <h1>MGA Ryder Cup Points Standings</h1>
-        <div class="subtitle">2025-26 Season - Updated {now}</div>
+    <div class="header hero">
+        <div class="hero-tag">MGA &middot; {SEASON}</div>
+        {hero_qr}
+        <div class="eyebrow">Eldorado Country Club &middot; Men&rsquo;s Golf Association</div>
+        <h1>MGA Points Standings</h1>
+        <div class="subtitle">{season_subtitle}</div>
     </div>
     {build_overview_html(standings, player_data, player_events, rank_changes)}
 </div>
+
+{share_block}
 
 <!-- Full Standings -->
 <div class="container standings-container" id="standings">
     <div class="header">
         <h1>Full Standings</h1>
-        <div class="subtitle">{len(standings)} Players - 2025-26 Season</div>
+        <div class="subtitle">{len(standings)} Players - {SEASON} Season</div>
     </div>
-    <div class="mobile-tip">Tap or click a player to see their event-by-event results</div>
-    <div class="standings-search">
-        <input id="nameSearch" type="text" placeholder="Find your name..." autocomplete="off" spellcheck="false">
-        <button id="nameClear" type="button">Clear</button>
-        <span class="search-count" id="searchCount"></span>
-    </div>
+    {standings_tools}
     <div class="table-wrapper">
         <table>
             <thead>
                 <tr>
                     <th>Rank</th>
-                    <th>+/-</th>
+                    <th class="delta-col">+/-</th>
                     <th style="text-align:left; min-width:160px;">Player</th>
                     {tourney_headers}
                     <th>Events</th>
@@ -2619,8 +2898,8 @@ def generate_html(standings, tournament_names, player_data, player_events, playe
 
 <!-- Season Schedule & Points -->
 <div class="container schedule-container" id="schedule">
-    <div class="header" style="padding: 12px 30px;">
-        <h1 style="font-size: 20px;">Season Schedule &amp; Points</h1>
+    <div class="header">
+        <h1>Season Schedule &amp; Points</h1>
         <div class="subtitle">Full Tournament Calendar</div>
     </div>
     <div class="schedule">
@@ -2628,25 +2907,20 @@ def generate_html(standings, tournament_names, player_data, player_events, playe
     </div>
 </div>
 
-<!-- Event Spotlight -->
-<div class="container spotlight-container" id="spotlight">
-    <div class="header">
-        <h1>Event Spotlight: {latest_event_name}</h1>
-        <div class="subtitle">Most Recent Tournament</div>
-    </div>
-    {build_event_spotlight_html(player_data, player_events)}
-</div>
+{spotlight_section}
 
 <!-- APPENDIX: Points Breakdown -->
 <div class="container appendix-container" id="appendix">
     <div class="header">
         <h1>Appendix: Points Breakdown</h1>
-        <div class="subtitle">Ryder Cup Points Structure - 2025-26 Season</div>
+        <div class="subtitle">Ryder Cup Points Structure - {SEASON} Season</div>
     </div>
     <div class="appendix">
         {build_appendix_html()}
     </div>
 </div>
+
+{season_footer}
 
 <script>
 var STANDINGS_DETAIL = {detail_json};
@@ -2778,15 +3052,17 @@ var STANDINGS_DETAIL = {detail_json};
 </body>
 </html>"""
 
-    out_path = os.path.join(OUTPUT_DIR, "mga_standings.html")
+    # A past season's folder needs only index.html (what GitHub Pages serves).
+    out_path = os.path.join(OUTPUT_DIR, "mga_standings.html" if IS_CURRENT else "index.html")
     with open(out_path, "w", encoding="utf-8") as f:
         f.write(html)
     print(f"HTML written to {out_path}")
 
     # Also write index.html for GitHub Pages
-    index_path = os.path.join(OUTPUT_DIR, "index.html")
-    with open(index_path, "w", encoding="utf-8") as f:
-        f.write(html)
+    if IS_CURRENT:
+        index_path = os.path.join(OUTPUT_DIR, "index.html")
+        with open(index_path, "w", encoding="utf-8") as f:
+            f.write(html)
 
     return out_path
 
@@ -2803,7 +3079,7 @@ def generate_pdf(html_path):
             browser = p.chromium.launch()
             page = browser.new_page()
             page.goto(f"file:///{abs_html.replace(os.sep, '/')}")
-            page.pdf(path=pdf_path, format="Letter", landscape=True,
+            page.pdf(path=pdf_path, format="Letter", landscape=True, print_background=True,
                      margin={"top": "10mm", "bottom": "10mm", "left": "10mm", "right": "10mm"})
             browser.close()
         print(f"PDF written to {pdf_path}")
@@ -2841,11 +3117,69 @@ def generate_pdf(html_path):
     return None
 
 
+def generate_sign():
+    """One Letter page to post in the locker room: the QR code, large, in the
+    club look. Written beside the site files; local only, not part of the site."""
+    qr = qr_svg(SITE_URL)
+    if not qr:
+        print("Locker room sign skipped - reportlab is not installed.")
+        return None
+    html = f"""<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><title>MGA Points Standings - Locker Room Sign</title>
+<style>
+    @font-face {{ font-family: 'Manrope'; font-weight: 200 800; src: url(fonts/Manrope.woff2) format('woff2'); }}
+    @page {{ size: Letter portrait; margin: 0; }}
+    * {{ margin: 0; padding: 0; box-sizing: border-box; }}
+    body {{ width: 8.5in; height: 11in; font-family: 'Manrope', 'Segoe UI', sans-serif; background: #fbf8f1; color: #1c2a25; }}
+    .band {{ background: linear-gradient(160deg, #0a2b25 0%, #123d35 70%); color: #f7f1e5; padding: 0.7in 0.8in 0.6in; }}
+    .eyebrow {{ font-size: 12pt; font-weight: 800; letter-spacing: 0.22em; text-transform: uppercase; color: #b9cda9; margin-bottom: 0.12in; }}
+    h1 {{ font-family: 'Segoe UI', Tahoma, sans-serif; font-size: 44pt; font-weight: 700; line-height: 1.05; }}
+    .main {{ text-align: center; padding: 0.7in 0.8in 0; }}
+    .lead {{ font-size: 11pt; font-weight: 800; letter-spacing: 0.22em; text-transform: uppercase; color: #0e7c7b; }}
+    .big {{ font-family: 'Segoe UI', Tahoma, sans-serif; font-size: 30pt; font-weight: 700; color: #123d35; margin: 0.1in 0 0.4in; }}
+    .qr {{ width: 4.6in; height: 4.6in; margin: 0 auto; padding: 0.15in; background: #fff; border: 1px solid #d8d3c8; border-top: 3px solid #0e7c7b; }}
+    .qr svg {{ display: block; width: 100%; height: 100%; }}
+    .how {{ font-size: 14pt; margin-top: 0.4in; }}
+    .url {{ font-size: 11pt; color: #4f5c54; margin-top: 0.12in; }}
+</style></head><body>
+    <div class="band">
+        <div class="eyebrow">Eldorado Country Club &middot; Men&rsquo;s Golf Association</div>
+        <h1>MGA Points Standings</h1>
+    </div>
+    <div class="main">
+        <div class="lead">Where do you stand</div>
+        <div class="big">Scan for the current standings</div>
+        <div class="qr">{qr}</div>
+        <div class="how">Open your phone camera and point it at the code.</div>
+        <div class="url">{SITE_URL.replace("https://", "").rstrip("/")}</div>
+    </div>
+</body></html>"""
+    html_path = os.path.join(BASE_DIR, "locker_room_sign.html")
+    pdf_path = os.path.join(BASE_DIR, "locker_room_sign.pdf")
+    with open(html_path, "w", encoding="utf-8") as f:
+        f.write(html)
+    try:
+        from playwright.sync_api import sync_playwright
+        with sync_playwright() as p:
+            browser = p.chromium.launch()
+            page = browser.new_page()
+            page.goto(f"file:///{os.path.abspath(html_path).replace(os.sep, '/')}")
+            page.pdf(path=pdf_path, format="Letter", print_background=True)
+            browser.close()
+        print(f"Locker room sign written to {pdf_path}")
+        return pdf_path
+    except Exception:
+        print(f"Locker room sign written to {html_path} (PDF step skipped)")
+        return html_path
+
+
 if __name__ == "__main__":
     player_data, player_events, player_detail = process_all()
     standings, tournament_names = build_standings(player_data, player_events)
     html_path = generate_html(standings, tournament_names, player_data, player_events, player_detail)
     generate_pdf(html_path)
+    if IS_CURRENT:
+        generate_sign()
 
     # Quick summary
     print(f"\n{'='*60}")
