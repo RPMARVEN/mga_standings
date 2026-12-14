@@ -27,7 +27,8 @@ TOURNAMENTS = [
     ("Member-Member '26",      "Member-Member 2026", "2man_mm",  2,  3,  True,  "2026-06-06", 25,  "2025-26"),
     ("Presidents Cup",         "Presidents Cup",   "presidents", 1,  5,  True,  "2026-07-11", 50,  "2025-26"),
     ("6-6-6",                  "6-6-6",            "2man",       2,  4,  True,  "2026-08-08", 10,  "2025-26"),
-    ("Eldo Cup",               None,               "eldo_cup",   0,  0,  False, "2026-09-18", 20,  "2025-26"),
+    # The Eldo Cup was played and carried no points (Ryan 2026-12-14), so it has no sheet.
+    ("Eldo Cup",               None,               "eldo_cup",   0,  0,  False, "2026-09-18", 0,   "2025-26"),
 ]
 
 # Schedule annotations

@@ -751,6 +751,9 @@
     .fc-date { font-size: 10px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--teal); }
     .fc-field { font-family: var(--head); font-weight: 700; font-size: 26px; color: var(--green); margin-bottom: 4px; }
     .fc-field-label { font-weight: 600; color: var(--tan); }
+    .spotlight-event + .spotlight-event { margin-top: 30px; padding-top: 6px; border-top: 1px solid var(--line); }
+    .spotlight-info h3 { margin-bottom: 4px; }
+    @media print { .spotlight-event + .spotlight-event { page-break-before: always; border-top: 0; margin-top: 0; } }
     /* Share: QR code to the live page */
     .share {
         max-width: 1200px; margin: 0 auto 20px; padding: 12px 40px;
@@ -954,7 +957,7 @@
     <a href="#overview" data-sec="overview">Overview</a>
     <a href="#standings" data-sec="standings">Full Standings</a>
     <a href="#schedule" data-sec="schedule">Schedule</a>
-    <a href="#spotlight" data-sec="spotlight">Event Spotlight</a>
+    <a href="#spotlight" data-sec="spotlight">Event Spotlights</a>
     <a href="#appendix" data-sec="appendix">Points</a>
 </nav>
 <button class="toc-toggle" id="tocToggle" aria-label="Jump to section">&#9776;</button>
@@ -979,7 +982,7 @@
                     <div class="stat-label">Total Players</div>
                 </div>
                 <div class="stat-card">
-                    <div class="stat-number">12 of 13</div>
+                    <div class="stat-number">13 of 13</div>
                     <div class="stat-label">Season Progress</div>
                 </div>
                 <div class="stat-card">
@@ -2630,16 +2633,13 @@
                     <td class="sched-pts">10</td>
                     <td class="sched-status"><span class="status-played">Completed</span></td>
                 </tr>
-                <tr class="sched-section-row">
-                    <td colspan="6" class="sched-section">Upcoming</td>
-                </tr>
                 <tr>
                     <td class="sched-date">Sep 18-20</td>
                     <td class="sched-name">Eldo Cup</td>
                     <td class="sched-format">-</td>
                     <td class="sched-pts">-</td>
-                    <td class="sched-pts">20</td>
-                    <td class="sched-status"><span class="status-note">Qualification / Captain's picks</span></td>
+                    <td class="sched-pts">-</td>
+                    <td class="sched-status"><span class="status-played">Completed</span></td>
                 </tr></tbody>
             </table>
     </div>
@@ -2648,15 +2648,1306 @@
 <!-- Event Spotlight -->
 <div class="container spotlight-container" id="spotlight">
     <div class="header">
-        <h1>Event Spotlight: 6-6-6</h1>
-        <div class="subtitle">Most Recent Tournament</div>
+        <h1>Event Spotlights</h1>
+        <div class="subtitle">All 11 Scored Events of the Season</div>
     </div>
     
+    <div class="spotlight-event">
     <div class="spotlight-info">
-        <div class="spotlight-date">August 8, 2026</div>
-        <div class="spotlight-meta">2-Man Event &bull; 4 flights &bull; 40 Players &bull; 4 Places Paid per Flight</div>
+        <h3>Member-Member '25</h3>
+        <div class="spotlight-date">November 1-2, 2025</div>
+        <div class="spotlight-meta">2-Man Event &bull; Match Play Flights &bull; 60 Players &bull; 3 Places Paid per Flight</div>
+        <div class="spotlight-structure">Per-player points: 1st: 125 | 2nd: 75 | 3rd: 50</div>
+        <p class="spotlight-note">30 players earned placement points</p>
+    </div>
+    
+            <div class="flight-tables-grid single">
+                <div class="flight-table-wrap">
+                    <table class="flight-table">
+                        <thead>
+                            <tr class="flight-subhead"><th>Place</th><th>Player</th><th>Pts</th></tr>
+                        </thead>
+                        <tbody>
+                    <tr>
+                        <td class="flight-pos">1st</td>
+                        <td class="flight-player">Anders, Ken</td>
+                        <td class="flight-pts">125</td>
+                    </tr>
+                    <tr>
+                        <td class="flight-pos">1st</td>
+                        <td class="flight-player">Cross, Jeremy</td>
+                        <td class="flight-pts">125</td>
+                    </tr>
+                    <tr>
+                        <td class="flight-pos">1st</td>
+                        <td class="flight-player">Harless, Garrett</td>
+                        <td class="flight-pts">125</td>
+                    </tr>
+                    <tr>
+                        <td class="flight-pos">1st</td>
+                        <td class="flight-player">Harnett, William</td>
+                        <td class="flight-pts">125</td>
+                    </tr>
+                    <tr>
+                        <td class="flight-pos">1st</td>
+                        <td class="flight-player">Kiernan, John</td>
+                        <td class="flight-pts">125</td>
+                    </tr>
+                    <tr>
+                        <td class="flight-pos">1st</td>
+                        <td class="flight-player">Lanford, Mike</td>
+                        <td class="flight-pts">125</td>
+                    </tr>
+                    <tr>
+                        <td class="flight-pos">1st</td>
+                        <td class="flight-player">Spencer, Steve</td>
+                        <td class="flight-pts">125</td>
+                    </tr>
+                    <tr>
+                        <td class="flight-pos">1st</td>
+                        <td class="flight-player">Swartz, Michael</td>
+                        <td class="flight-pts">125</td>
+                    </tr>
+                    <tr>
+                        <td class="flight-pos">1st</td>
+                        <td class="flight-player">Tryggestad, Devon</td>
+                        <td class="flight-pts">125</td>
+                    </tr>
+                    <tr>
+                        <td class="flight-pos">1st</td>
+                        <td class="flight-player">Wood, Peter</td>
+                        <td class="flight-pts">125</td>
+                    </tr>
+                    <tr>
+                        <td class="flight-pos">2nd</td>
+                        <td class="flight-player">Agnew, Mark</td>
+                        <td class="flight-pts">75</td>
+                    </tr>
+                    <tr>
+                        <td class="flight-pos">2nd</td>
+                        <td class="flight-player">Dorrance, Will</td>
+                        <td class="flight-pts">75</td>
+                    </tr>
+                    <tr>
+                        <td class="flight-pos">2nd</td>
+                        <td class="flight-player">Dunsworth, Michael</td>
+                        <td class="flight-pts">75</td>
+                    </tr>
+                    <tr>
+                        <td class="flight-pos">2nd</td>
+                        <td class="flight-player">Green, Kelly</td>
+                        <td class="flight-pts">75</td>
+                    </tr>
+                    <tr>
+                        <td class="flight-pos">2nd</td>
+                        <td class="flight-player">Guthrie, Matt</td>
+                        <td class="flight-pts">75</td>
+                    </tr>
+                    <tr>
+                        <td class="flight-pos">2nd</td>
+                        <td class="flight-player">Locke, Tom</td>
+                        <td class="flight-pts">75</td>
+                    </tr>
+                    <tr>
+                        <td class="flight-pos">2nd</td>
+                        <td class="flight-player">Morrone, Jeff</td>
+                        <td class="flight-pts">75</td>
+                    </tr>
+                    <tr>
+                        <td class="flight-pos">2nd</td>
+                        <td class="flight-player">Springer, Chris</td>
+                        <td class="flight-pts">75</td>
+                    </tr>
+                    <tr>
+                        <td class="flight-pos">2nd</td>
+                        <td class="flight-player">Truelove, Randy</td>
+                        <td class="flight-pts">75</td>
+                    </tr>
+                    <tr>
+                        <td class="flight-pos">2nd</td>
+                        <td class="flight-player">Wojnas, Jay</td>
+                        <td class="flight-pts">75</td>
+                    </tr>
+                    <tr>
+                        <td class="flight-pos">3rd</td>
+                        <td class="flight-player">Bolen, Trey</td>
+                        <td class="flight-pts">50</td>
+                    </tr>
+                    <tr>
+                        <td class="flight-pos">3rd</td>
+                        <td class="flight-player">Finnin, Michael</td>
+                        <td class="flight-pts">50</td>
+                    </tr>
+                    <tr>
+                        <td class="flight-pos">3rd</td>
+                        <td class="flight-player">Kapci, Bailey</td>
+                        <td class="flight-pts">50</td>
+                    </tr>
+                    <tr>
+                        <td class="flight-pos">3rd</td>
+                        <td class="flight-player">Kelley, Mike</td>
+                        <td class="flight-pts">50</td>
+                    </tr>
+                    <tr>
+                        <td class="flight-pos">3rd</td>
+                        <td class="flight-player">Lang, Stuart</td>
+                        <td class="flight-pts">50</td>
+                    </tr>
+                    <tr>
+                        <td class="flight-pos">3rd</td>
+                        <td class="flight-player">Lowe, Kevin</td>
+                        <td class="flight-pts">50</td>
+                    </tr>
+                    <tr>
+                        <td class="flight-pos">3rd</td>
+                        <td class="flight-player">Mueller, Shawn</td>
+                        <td class="flight-pts">50</td>
+                    </tr>
+                    <tr>
+                        <td class="flight-pos">3rd</td>
+                        <td class="flight-player">Novich, Darren</td>
+                        <td class="flight-pts">50</td>
+                    </tr>
+                    <tr>
+                        <td class="flight-pos">3rd</td>
+                        <td class="flight-player">Parks, Ryan</td>
+                        <td class="flight-pts">50</td>
+                    </tr>
+                    <tr>
+                        <td class="flight-pos">3rd</td>
+                        <td class="flight-player">Strickland, Joshua</td>
+                        <td class="flight-pts">50</td>
+                    </tr></tbody>
+                    </table>
+                </div>
+            </div>
+    </div>
+    <div class="spotlight-event">
+    <div class="spotlight-info">
+        <h3>2-Man Scramble</h3>
+        <div class="spotlight-date">December 6, 2025</div>
+        <div class="spotlight-meta">2-Man Event &bull; 4 flights &bull; 35 Teams (70 Players) &bull; 4 Places Paid per Flight</div>
         <div class="spotlight-structure">Per-player points: 1st: 100 | 2nd: 80 | 3rd: 60 | 4th: 40</div>
+        <p class="spotlight-note">17 teams earned placement points &bull; All flights weighted equally</p>
+    </div>
+    <div class="flight-tables-grid">
+                <div class="flight-table-wrap">
+                    <table class="flight-table">
+                        <thead>
+                            <tr><th colspan="3">Flight 1</th></tr>
+                            <tr class="flight-subhead"><th>Place</th><th>Player</th><th>Pts</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr>
+                            <td class="flight-pos">T1</td>
+                            <td class="flight-player">Brown, Chris + Finnin, Michael</td>
+                            <td class="flight-pts">80</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">T1</td>
+                            <td class="flight-player">Kiernan, John + Jones, Brent</td>
+                            <td class="flight-pts">80</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">T1</td>
+                            <td class="flight-player">Turner, Gerald + Peirson, Matt</td>
+                            <td class="flight-pts">80</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">T4</td>
+                            <td class="flight-player">Thomas, Bobby + Cottingham, Scott</td>
+                            <td class="flight-pts">30</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">T4</td>
+                            <td class="flight-player">Cottam, Ryan + Springer, Chris</td>
+                            <td class="flight-pts">30</td>
+                        </tr></tbody>
+                    </table>
+                </div>
+                <div class="flight-table-wrap">
+                    <table class="flight-table">
+                        <thead>
+                            <tr><th colspan="3">Flight 2</th></tr>
+                            <tr class="flight-subhead"><th>Place</th><th>Player</th><th>Pts</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr>
+                            <td class="flight-pos">T1</td>
+                            <td class="flight-player">Parks, Mike + Parks, Gerald</td>
+                            <td class="flight-pts">90</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">T1</td>
+                            <td class="flight-player">Wojnas, Jay + Locke, Tom</td>
+                            <td class="flight-pts">90</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">3</td>
+                            <td class="flight-player">Harnett, William + Guthrie, Matt</td>
+                            <td class="flight-pts">60</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">4</td>
+                            <td class="flight-player">Wood, Peter + Lanford, Mike</td>
+                            <td class="flight-pts">40</td>
+                        </tr></tbody>
+                    </table>
+                </div>
+                <div class="flight-table-wrap">
+                    <table class="flight-table">
+                        <thead>
+                            <tr><th colspan="3">Flight 3</th></tr>
+                            <tr class="flight-subhead"><th>Place</th><th>Player</th><th>Pts</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr>
+                            <td class="flight-pos">1</td>
+                            <td class="flight-player">Dunsworth, Michael + Truelove, Randy</td>
+                            <td class="flight-pts">100</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">2</td>
+                            <td class="flight-player">Flanders, Andrew + Girot, Robert</td>
+                            <td class="flight-pts">80</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">3</td>
+                            <td class="flight-player">Spencer, Steve + Swartz, Michael</td>
+                            <td class="flight-pts">60</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">4</td>
+                            <td class="flight-player">Cross, Jeremy + Tryggestad, Devon</td>
+                            <td class="flight-pts">40</td>
+                        </tr></tbody>
+                    </table>
+                </div>
+                <div class="flight-table-wrap">
+                    <table class="flight-table">
+                        <thead>
+                            <tr><th colspan="3">Flight 4</th></tr>
+                            <tr class="flight-subhead"><th>Place</th><th>Player</th><th>Pts</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr>
+                            <td class="flight-pos">1</td>
+                            <td class="flight-player">Austin, Tim + Hendrie, Christopher</td>
+                            <td class="flight-pts">100</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">2</td>
+                            <td class="flight-player">Byrns, Ray + Desing, Patrick</td>
+                            <td class="flight-pts">80</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">T3</td>
+                            <td class="flight-player">Hawley, Clay + Coffin, Greg</td>
+                            <td class="flight-pts">50</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">T3</td>
+                            <td class="flight-player">Moore, Joseph + Fry, Brett</td>
+                            <td class="flight-pts">50</td>
+                        </tr></tbody>
+                    </table>
+                </div></div>
+    </div>
+    <div class="spotlight-event">
+    <div class="spotlight-info">
+        <h3>ABCD Scramble</h3>
+        <div class="spotlight-date">January 10, 2026</div>
+        <div class="spotlight-meta">4-Man Event &bull; No flights &bull; 15 Teams (59 Players) &bull; 5 Places Paid</div>
+        <div class="spotlight-structure">Per-player points: 1st: 100 | 2nd: 80 | 3rd: 60 | 4th: 40 | 5th: 20</div>
+        <p class="spotlight-note">5 teams earned placement points</p>
+    </div>
+    
+            <div class="flight-tables-grid single">
+                <div class="flight-table-wrap">
+                    <table class="flight-table">
+                        <thead>
+                            <tr class="flight-subhead"><th>Place</th><th>Player</th><th>Pts</th></tr>
+                        </thead>
+                        <tbody>
+                    <tr>
+                        <td class="flight-pos">1</td>
+                        <td class="flight-player">Kiernan, John + Dunsworth, Michael + Byrns, Ray + Terranova, Adrian</td>
+                        <td class="flight-pts">100</td>
+                    </tr>
+                    <tr>
+                        <td class="flight-pos">T2</td>
+                        <td class="flight-player">Cottam, Ryan + Lowe, Kevin + Miles, Ryan + Fry, Brett</td>
+                        <td class="flight-pts">50</td>
+                    </tr>
+                    <tr>
+                        <td class="flight-pos">T2</td>
+                        <td class="flight-player">Flanders, Andrew + Harnett, William + Bennett, Dustan + Lavalette, John</td>
+                        <td class="flight-pts">50</td>
+                    </tr>
+                    <tr>
+                        <td class="flight-pos">T2</td>
+                        <td class="flight-player">Wojnas, Jay + Avila, Tom + Austin, Tim + Tryggestad, Devon</td>
+                        <td class="flight-pts">50</td>
+                    </tr>
+                    <tr>
+                        <td class="flight-pos">T2</td>
+                        <td class="flight-player">Michelsen, John + Nelson, Brandon + Alt, Kyle + Folse, Glenn</td>
+                        <td class="flight-pts">50</td>
+                    </tr></tbody>
+                    </table>
+                </div>
+            </div>
+    </div>
+    <div class="spotlight-event">
+    <div class="spotlight-info">
+        <h3>2-Man Shamble</h3>
+        <div class="spotlight-date">February 21, 2026</div>
+        <div class="spotlight-meta">2-Man Event &bull; 5 flights &bull; 41 Teams (82 Players) &bull; 4 Places Paid per Flight</div>
+        <div class="spotlight-structure">Per-player points: 1st: 100 | 2nd: 80 | 3rd: 60 | 4th: 40</div>
+        <p class="spotlight-note">23 teams earned placement points &bull; All flights weighted equally</p>
+    </div>
+    <div class="flight-tables-grid">
+                <div class="flight-table-wrap">
+                    <table class="flight-table">
+                        <thead>
+                            <tr><th colspan="3">Flight 1</th></tr>
+                            <tr class="flight-subhead"><th>Place</th><th>Player</th><th>Pts</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr>
+                            <td class="flight-pos">1</td>
+                            <td class="flight-player">Agnew, Mark + Morrone, Jeff</td>
+                            <td class="flight-pts">100</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">T2</td>
+                            <td class="flight-player">Benzine, Aaron + Struthers, Sam</td>
+                            <td class="flight-pts">70</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">T2</td>
+                            <td class="flight-player">Wells, Daniel + Dunsworth, Michael</td>
+                            <td class="flight-pts">70</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">T4</td>
+                            <td class="flight-player">Hudson, Glenn + Cottam, Ryan</td>
+                            <td class="flight-pts">20</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">T4</td>
+                            <td class="flight-player">Brown, Chris + Finnin, Michael</td>
+                            <td class="flight-pts">20</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">T4</td>
+                            <td class="flight-player">Michelsen, John + Cardoso, Alex</td>
+                            <td class="flight-pts">20</td>
+                        </tr></tbody>
+                    </table>
+                </div>
+                <div class="flight-table-wrap">
+                    <table class="flight-table">
+                        <thead>
+                            <tr><th colspan="3">Flight 2</th></tr>
+                            <tr class="flight-subhead"><th>Place</th><th>Player</th><th>Pts</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr>
+                            <td class="flight-pos">1</td>
+                            <td class="flight-player">Parks, Mike + Parks, Gerald</td>
+                            <td class="flight-pts">100</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">2</td>
+                            <td class="flight-player">Wojnas, Jay + Locke, Tom</td>
+                            <td class="flight-pts">80</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">3</td>
+                            <td class="flight-player">Kelley, Mike + Brown, Peter</td>
+                            <td class="flight-pts">60</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">4</td>
+                            <td class="flight-player">Jones, Steve + Meredith, Mike</td>
+                            <td class="flight-pts">40</td>
+                        </tr></tbody>
+                    </table>
+                </div>
+                <div class="flight-table-wrap">
+                    <table class="flight-table">
+                        <thead>
+                            <tr><th colspan="3">Flight 3</th></tr>
+                            <tr class="flight-subhead"><th>Place</th><th>Player</th><th>Pts</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr>
+                            <td class="flight-pos">1</td>
+                            <td class="flight-player">Girot, Geoffrey + Girot, Robert</td>
+                            <td class="flight-pts">100</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">T2</td>
+                            <td class="flight-player">Spencer, Steve + Hurd, Rob</td>
+                            <td class="flight-pts">70</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">T2</td>
+                            <td class="flight-player">Switser, Chris + Alt, Kyle</td>
+                            <td class="flight-pts">70</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">4</td>
+                            <td class="flight-player">Eubanks, Jay + Hames, Mike</td>
+                            <td class="flight-pts">40</td>
+                        </tr></tbody>
+                    </table>
+                </div>
+                <div class="flight-table-wrap">
+                    <table class="flight-table">
+                        <thead>
+                            <tr><th colspan="3">Flight 4</th></tr>
+                            <tr class="flight-subhead"><th>Place</th><th>Player</th><th>Pts</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr>
+                            <td class="flight-pos">1</td>
+                            <td class="flight-player">Phillips, Jason + Larkin, Tripp</td>
+                            <td class="flight-pts">100</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">2</td>
+                            <td class="flight-player">Harnett, William + Green, Kelly</td>
+                            <td class="flight-pts">80</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">3</td>
+                            <td class="flight-player">Ampaipitakwong, Pete + Recker, Thomas</td>
+                            <td class="flight-pts">60</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">4</td>
+                            <td class="flight-player">Nelson, Brandon + Hendrie, Christopher</td>
+                            <td class="flight-pts">40</td>
+                        </tr></tbody>
+                    </table>
+                </div>
+                <div class="flight-table-wrap">
+                    <table class="flight-table">
+                        <thead>
+                            <tr><th colspan="3">Flight 5</th></tr>
+                            <tr class="flight-subhead"><th>Place</th><th>Player</th><th>Pts</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr>
+                            <td class="flight-pos">1</td>
+                            <td class="flight-player">Mueller, Shawn + Conner, Chris</td>
+                            <td class="flight-pts">100</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">2</td>
+                            <td class="flight-player">Bruegel, Michael + Strickland, Joshua</td>
+                            <td class="flight-pts">80</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">3</td>
+                            <td class="flight-player">Novak, Dite + Ludwig, George</td>
+                            <td class="flight-pts">60</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">T4</td>
+                            <td class="flight-player">Hawley, Clay + Coffin, Greg</td>
+                            <td class="flight-pts">30</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">T4</td>
+                            <td class="flight-player">Moore, Joseph + Fry, Brett</td>
+                            <td class="flight-pts">30</td>
+                        </tr></tbody>
+                    </table>
+                </div></div>
+    </div>
+    <div class="spotlight-event">
+    <div class="spotlight-info">
+        <h3>Quota</h3>
+        <div class="spotlight-date">April 11, 2026</div>
+        <div class="spotlight-meta">1-Man Event &bull; 5 flights &bull; 47 Players &bull; 3 Places Paid per Flight</div>
+        <div class="spotlight-structure">Per-player points: 1st: 100 | 2nd: 80 | 3rd: 60</div>
         <p class="spotlight-note">18 players earned placement points &bull; All flights weighted equally</p>
+    </div>
+    <div class="flight-tables-grid">
+                <div class="flight-table-wrap">
+                    <table class="flight-table">
+                        <thead>
+                            <tr><th colspan="3">Flight 1</th></tr>
+                            <tr class="flight-subhead"><th>Place</th><th>Player</th><th>Pts</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr>
+                            <td class="flight-pos">1</td>
+                            <td class="flight-player">Wojnas, Jay</td>
+                            <td class="flight-pts">100</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">2</td>
+                            <td class="flight-player">Hudson, Glenn</td>
+                            <td class="flight-pts">80</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">T3</td>
+                            <td class="flight-player">Brown, Chris</td>
+                            <td class="flight-pts">40</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">T3</td>
+                            <td class="flight-player">Agnew, Mark</td>
+                            <td class="flight-pts">40</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">T3</td>
+                            <td class="flight-player">Cottam, Ryan</td>
+                            <td class="flight-pts">40</td>
+                        </tr></tbody>
+                    </table>
+                </div>
+                <div class="flight-table-wrap">
+                    <table class="flight-table">
+                        <thead>
+                            <tr><th colspan="3">Flight 2</th></tr>
+                            <tr class="flight-subhead"><th>Place</th><th>Player</th><th>Pts</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr>
+                            <td class="flight-pos">1</td>
+                            <td class="flight-player">Kelley, Mike</td>
+                            <td class="flight-pts">100</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">2</td>
+                            <td class="flight-player">Morrone, Jeff</td>
+                            <td class="flight-pts">80</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">3</td>
+                            <td class="flight-player">Adler, John</td>
+                            <td class="flight-pts">60</td>
+                        </tr></tbody>
+                    </table>
+                </div>
+                <div class="flight-table-wrap">
+                    <table class="flight-table">
+                        <thead>
+                            <tr><th colspan="3">Flight 3</th></tr>
+                            <tr class="flight-subhead"><th>Place</th><th>Player</th><th>Pts</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr>
+                            <td class="flight-pos">1</td>
+                            <td class="flight-player">Newbrough, Stu</td>
+                            <td class="flight-pts">100</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">2</td>
+                            <td class="flight-player">Phillips, Jason</td>
+                            <td class="flight-pts">80</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">T3</td>
+                            <td class="flight-player">Butler, Terry</td>
+                            <td class="flight-pts">50</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">T3</td>
+                            <td class="flight-player">Knauss, Robert</td>
+                            <td class="flight-pts">50</td>
+                        </tr></tbody>
+                    </table>
+                </div>
+                <div class="flight-table-wrap">
+                    <table class="flight-table">
+                        <thead>
+                            <tr><th colspan="3">Flight 4</th></tr>
+                            <tr class="flight-subhead"><th>Place</th><th>Player</th><th>Pts</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr>
+                            <td class="flight-pos">1</td>
+                            <td class="flight-player">Dowling, Patrick</td>
+                            <td class="flight-pts">100</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">2</td>
+                            <td class="flight-player">Fry, Brett</td>
+                            <td class="flight-pts">80</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">3</td>
+                            <td class="flight-player">Austin, Tim</td>
+                            <td class="flight-pts">60</td>
+                        </tr></tbody>
+                    </table>
+                </div>
+                <div class="flight-table-wrap">
+                    <table class="flight-table">
+                        <thead>
+                            <tr><th colspan="3">Flight 5</th></tr>
+                            <tr class="flight-subhead"><th>Place</th><th>Player</th><th>Pts</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr>
+                            <td class="flight-pos">1</td>
+                            <td class="flight-player">Recker, Thomas</td>
+                            <td class="flight-pts">100</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">T2</td>
+                            <td class="flight-player">Girot, Robert</td>
+                            <td class="flight-pts">70</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">T2</td>
+                            <td class="flight-player">Novak, Dite</td>
+                            <td class="flight-pts">70</td>
+                        </tr></tbody>
+                    </table>
+                </div></div>
+    </div>
+    <div class="spotlight-event">
+    <div class="spotlight-info">
+        <h3>The Gerald</h3>
+        <div class="spotlight-date">May 2, 2026</div>
+        <div class="spotlight-meta">1-Man Event &bull; 6 flights &bull; 62 Players &bull; 3 Places Paid per Flight</div>
+        <div class="spotlight-structure">Per-player points: 1st: 100 | 2nd: 80 | 3rd: 60</div>
+        <p class="spotlight-note">21 players earned placement points &bull; All flights weighted equally</p>
+    </div>
+    <div class="flight-tables-grid">
+                <div class="flight-table-wrap">
+                    <table class="flight-table">
+                        <thead>
+                            <tr><th colspan="3">Flight 1</th></tr>
+                            <tr class="flight-subhead"><th>Place</th><th>Player</th><th>Pts</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr>
+                            <td class="flight-pos">1</td>
+                            <td class="flight-player">Brown, Chris</td>
+                            <td class="flight-pts">100</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">2</td>
+                            <td class="flight-player">Wells, Daniel</td>
+                            <td class="flight-pts">80</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">3</td>
+                            <td class="flight-player">Agnew, Mark</td>
+                            <td class="flight-pts">60</td>
+                        </tr></tbody>
+                    </table>
+                </div>
+                <div class="flight-table-wrap">
+                    <table class="flight-table">
+                        <thead>
+                            <tr><th colspan="3">Flight 2</th></tr>
+                            <tr class="flight-subhead"><th>Place</th><th>Player</th><th>Pts</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr>
+                            <td class="flight-pos">1</td>
+                            <td class="flight-player">Lowe, Kevin</td>
+                            <td class="flight-pts">100</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">T2</td>
+                            <td class="flight-player">Kelley, Mike</td>
+                            <td class="flight-pts">60</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">T2</td>
+                            <td class="flight-player">Finnin, Michael</td>
+                            <td class="flight-pts">60</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">T2</td>
+                            <td class="flight-player">Cottam, Ryan</td>
+                            <td class="flight-pts">60</td>
+                        </tr></tbody>
+                    </table>
+                </div>
+                <div class="flight-table-wrap">
+                    <table class="flight-table">
+                        <thead>
+                            <tr><th colspan="3">Flight 3</th></tr>
+                            <tr class="flight-subhead"><th>Place</th><th>Player</th><th>Pts</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr>
+                            <td class="flight-pos">1</td>
+                            <td class="flight-player">Harnett, William</td>
+                            <td class="flight-pts">100</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">T2</td>
+                            <td class="flight-player">Girot, Geoffrey</td>
+                            <td class="flight-pts">70</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">T2</td>
+                            <td class="flight-player">Morrone, Jeff</td>
+                            <td class="flight-pts">70</td>
+                        </tr></tbody>
+                    </table>
+                </div>
+                <div class="flight-table-wrap">
+                    <table class="flight-table">
+                        <thead>
+                            <tr><th colspan="3">Flight 4</th></tr>
+                            <tr class="flight-subhead"><th>Place</th><th>Player</th><th>Pts</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr>
+                            <td class="flight-pos">1</td>
+                            <td class="flight-player">Knauss, Robert</td>
+                            <td class="flight-pts">100</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">T2</td>
+                            <td class="flight-player">Jones, Brent</td>
+                            <td class="flight-pts">70</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">T2</td>
+                            <td class="flight-player">Ampaipitakwong, Pete</td>
+                            <td class="flight-pts">70</td>
+                        </tr></tbody>
+                    </table>
+                </div>
+                <div class="flight-table-wrap">
+                    <table class="flight-table">
+                        <thead>
+                            <tr><th colspan="3">Flight 5</th></tr>
+                            <tr class="flight-subhead"><th>Place</th><th>Player</th><th>Pts</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr>
+                            <td class="flight-pos">T1</td>
+                            <td class="flight-player">Cross, Jeremy</td>
+                            <td class="flight-pts">90</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">T1</td>
+                            <td class="flight-player">Newbrough, Stu</td>
+                            <td class="flight-pts">90</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">3</td>
+                            <td class="flight-player">Yukna, Mike</td>
+                            <td class="flight-pts">60</td>
+                        </tr></tbody>
+                    </table>
+                </div>
+                <div class="flight-table-wrap">
+                    <table class="flight-table">
+                        <thead>
+                            <tr><th colspan="3">Flight 6</th></tr>
+                            <tr class="flight-subhead"><th>Place</th><th>Player</th><th>Pts</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr>
+                            <td class="flight-pos">1</td>
+                            <td class="flight-player">Ludwig, George</td>
+                            <td class="flight-pts">100</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">2</td>
+                            <td class="flight-player">Girot, Robert</td>
+                            <td class="flight-pts">80</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">T3</td>
+                            <td class="flight-player">Green, Kelly</td>
+                            <td class="flight-pts">40</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">T3</td>
+                            <td class="flight-player">Recker, Thomas</td>
+                            <td class="flight-pts">40</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">T3</td>
+                            <td class="flight-player">Parks, Ryan</td>
+                            <td class="flight-pts">40</td>
+                        </tr></tbody>
+                    </table>
+                </div></div>
+    </div>
+    <div class="spotlight-event">
+    <div class="spotlight-info">
+        <h3>Lonely Guy</h3>
+        <div class="spotlight-date">Apr 30 - Aug 2</div>
+        <div class="spotlight-meta">Match Play &bull; 64 Players &bull; 6 Rounds</div>
+        <div class="spotlight-structure">Per-player points for each match won: Win 1: 50 | Win 2: 50 | Win 3: 50 | Win 4: 50 | Win 5: 50 | Win 6: 100</div>
+        <p class="spotlight-note">32 players won at least one match &bull; every entrant also received 50 participation points</p>
+    </div>
+    
+            <div class="flight-tables-grid single">
+                <div class="flight-table-wrap">
+                    <table class="flight-table">
+                        <thead>
+                            <tr class="flight-subhead"><th>Finish</th><th>Player</th><th>Pts</th></tr>
+                        </thead>
+                        <tbody>
+                    <tr>
+                        <td class="flight-pos">Champion</td>
+                        <td class="flight-player">Harnett, William</td>
+                        <td class="flight-pts">350</td>
+                    </tr>
+                    <tr>
+                        <td class="flight-pos">Finalist</td>
+                        <td class="flight-player">Brown, Chris</td>
+                        <td class="flight-pts">250</td>
+                    </tr>
+                    <tr>
+                        <td class="flight-pos">Semifinalist</td>
+                        <td class="flight-player">Bruegel, Michael</td>
+                        <td class="flight-pts">200</td>
+                    </tr>
+                    <tr>
+                        <td class="flight-pos">Semifinalist</td>
+                        <td class="flight-player">Butler, Terry</td>
+                        <td class="flight-pts">200</td>
+                    </tr>
+                    <tr>
+                        <td class="flight-pos">Quarterfinalist</td>
+                        <td class="flight-player">Anders, Ken</td>
+                        <td class="flight-pts">150</td>
+                    </tr>
+                    <tr>
+                        <td class="flight-pos">Quarterfinalist</td>
+                        <td class="flight-player">Jones, Brent</td>
+                        <td class="flight-pts">150</td>
+                    </tr>
+                    <tr>
+                        <td class="flight-pos">Quarterfinalist</td>
+                        <td class="flight-player">Lowe, Kevin</td>
+                        <td class="flight-pts">150</td>
+                    </tr>
+                    <tr>
+                        <td class="flight-pos">Quarterfinalist</td>
+                        <td class="flight-player">Quarles, Aaron</td>
+                        <td class="flight-pts">150</td>
+                    </tr></tbody>
+                    </table>
+                </div>
+            </div>
+    </div>
+    <div class="spotlight-event">
+    <div class="spotlight-info">
+        <h3>2 Man Match Play</h3>
+        <div class="spotlight-date">Mar 21 - Aug 2</div>
+        <div class="spotlight-meta">Match Play &bull; 32 Teams &bull; 5 Rounds</div>
+        <div class="spotlight-structure">Per-player points for each match won: Win 1: 25 | Win 2: 25 | Win 3: 25 | Win 4: 50 | Win 5: 50</div>
+        <p class="spotlight-note">16 teams won at least one match &bull; every entrant also received 25 participation points</p>
+    </div>
+    
+            <div class="flight-tables-grid single">
+                <div class="flight-table-wrap">
+                    <table class="flight-table">
+                        <thead>
+                            <tr class="flight-subhead"><th>Finish</th><th>Player</th><th>Pts</th></tr>
+                        </thead>
+                        <tbody>
+                    <tr>
+                        <td class="flight-pos">Champion</td>
+                        <td class="flight-player">Dorrance, Will + Springer, Chris</td>
+                        <td class="flight-pts">175</td>
+                    </tr>
+                    <tr>
+                        <td class="flight-pos">Finalist</td>
+                        <td class="flight-player">Jones, Brent + Lowe, Kevin</td>
+                        <td class="flight-pts">125</td>
+                    </tr>
+                    <tr>
+                        <td class="flight-pos">Semifinalist</td>
+                        <td class="flight-player">Anders, Ken + Kiernan, John</td>
+                        <td class="flight-pts">75</td>
+                    </tr>
+                    <tr>
+                        <td class="flight-pos">Semifinalist</td>
+                        <td class="flight-player">Collins, Don + Lavalette, John</td>
+                        <td class="flight-pts">75</td>
+                    </tr>
+                    <tr>
+                        <td class="flight-pos">Quarterfinalist</td>
+                        <td class="flight-player">Dunsworth, Michael + Wells, Daniel</td>
+                        <td class="flight-pts">50</td>
+                    </tr>
+                    <tr>
+                        <td class="flight-pos">Quarterfinalist</td>
+                        <td class="flight-player">Nelson, Brandon + Badgley, Rick</td>
+                        <td class="flight-pts">50</td>
+                    </tr>
+                    <tr>
+                        <td class="flight-pos">Quarterfinalist</td>
+                        <td class="flight-player">Rush, Jim + Avila, Tom</td>
+                        <td class="flight-pts">50</td>
+                    </tr>
+                    <tr>
+                        <td class="flight-pos">Quarterfinalist</td>
+                        <td class="flight-player">Swartz, Michael + Spencer, Steve</td>
+                        <td class="flight-pts">50</td>
+                    </tr></tbody>
+                    </table>
+                </div>
+            </div>
+    </div>
+    <div class="spotlight-event">
+    <div class="spotlight-info">
+        <h3>Member-Member '26</h3>
+        <div class="spotlight-date">June 6-7, 2026</div>
+        <div class="spotlight-meta">2-Man Event &bull; 6 flights &bull; 36 Teams (72 Players) &bull; 3 Places Paid per Flight</div>
+        <div class="spotlight-structure">Per-player points: 1st: 125 | 2nd: 75 | 3rd: 50</div>
+        <p class="spotlight-note">18 teams earned placement points &bull; All flights weighted equally</p>
+    </div>
+    <div class="flight-tables-grid">
+                <div class="flight-table-wrap">
+                    <table class="flight-table">
+                        <thead>
+                            <tr><th colspan="3">Flight 1</th></tr>
+                            <tr class="flight-subhead"><th>Place</th><th>Player</th><th>Pts</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr>
+                            <td class="flight-pos">1</td>
+                            <td class="flight-player">Becker, Nick + Michelsen, John</td>
+                            <td class="flight-pts">125</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">2</td>
+                            <td class="flight-player">Brown, Chris + Finnin, Michael</td>
+                            <td class="flight-pts">75</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">3</td>
+                            <td class="flight-player">Dunsworth, Michael + Wells, Daniel</td>
+                            <td class="flight-pts">50</td>
+                        </tr></tbody>
+                    </table>
+                </div>
+                <div class="flight-table-wrap">
+                    <table class="flight-table">
+                        <thead>
+                            <tr><th colspan="3">Flight 2</th></tr>
+                            <tr class="flight-subhead"><th>Place</th><th>Player</th><th>Pts</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr>
+                            <td class="flight-pos">1</td>
+                            <td class="flight-player">Agnew, Mark + Morrone, Jeff</td>
+                            <td class="flight-pts">125</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">2</td>
+                            <td class="flight-player">Butler, Terry + Kelley, Mike</td>
+                            <td class="flight-pts">75</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">3</td>
+                            <td class="flight-player">Davis, Jim + Hudson, Glenn</td>
+                            <td class="flight-pts">50</td>
+                        </tr></tbody>
+                    </table>
+                </div>
+                <div class="flight-table-wrap">
+                    <table class="flight-table">
+                        <thead>
+                            <tr><th colspan="3">Flight 3</th></tr>
+                            <tr class="flight-subhead"><th>Place</th><th>Player</th><th>Pts</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr>
+                            <td class="flight-pos">1</td>
+                            <td class="flight-player">Harless, Garrett + Harnett, William</td>
+                            <td class="flight-pts">125</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">2</td>
+                            <td class="flight-player">Bausch, Marty + Cottam, Ryan</td>
+                            <td class="flight-pts">75</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">3</td>
+                            <td class="flight-player">Parks, Gerald + Parks, Mike</td>
+                            <td class="flight-pts">50</td>
+                        </tr></tbody>
+                    </table>
+                </div>
+                <div class="flight-table-wrap">
+                    <table class="flight-table">
+                        <thead>
+                            <tr><th colspan="3">Flight 4</th></tr>
+                            <tr class="flight-subhead"><th>Place</th><th>Player</th><th>Pts</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr>
+                            <td class="flight-pos">1</td>
+                            <td class="flight-player">Beasley, Ryan + Yukna, Mike</td>
+                            <td class="flight-pts">125</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">2</td>
+                            <td class="flight-player">Locke, Tom + Wojnas, Jay</td>
+                            <td class="flight-pts">75</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">3</td>
+                            <td class="flight-player">Gibson, Josh + Wright, Aaron</td>
+                            <td class="flight-pts">50</td>
+                        </tr></tbody>
+                    </table>
+                </div>
+                <div class="flight-table-wrap">
+                    <table class="flight-table">
+                        <thead>
+                            <tr><th colspan="3">Flight 5</th></tr>
+                            <tr class="flight-subhead"><th>Place</th><th>Player</th><th>Pts</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr>
+                            <td class="flight-pos">1</td>
+                            <td class="flight-player">Girot, Robert + Ampaipitakwong, Pete</td>
+                            <td class="flight-pts">125</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">2</td>
+                            <td class="flight-player">Antrim, Noah + Miles, Ryan</td>
+                            <td class="flight-pts">75</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">3</td>
+                            <td class="flight-player">Kapci, Bailey + Parks, Ryan</td>
+                            <td class="flight-pts">50</td>
+                        </tr></tbody>
+                    </table>
+                </div>
+                <div class="flight-table-wrap">
+                    <table class="flight-table">
+                        <thead>
+                            <tr><th colspan="3">Flight 6</th></tr>
+                            <tr class="flight-subhead"><th>Place</th><th>Player</th><th>Pts</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr>
+                            <td class="flight-pos">1</td>
+                            <td class="flight-player">Bennett, Dustan + Terranova, Adrian</td>
+                            <td class="flight-pts">125</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">2</td>
+                            <td class="flight-player">Finn, Kelly + Novak, Dite</td>
+                            <td class="flight-pts">75</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">3</td>
+                            <td class="flight-player">Russell, Jr + Green, Kelly</td>
+                            <td class="flight-pts">50</td>
+                        </tr></tbody>
+                    </table>
+                </div></div>
+    </div>
+    <div class="spotlight-event">
+    <div class="spotlight-info">
+        <h3>Presidents Cup</h3>
+        <div class="spotlight-date">July 11-12, 2026</div>
+        <div class="spotlight-meta">1-Man Event &bull; 5 flights &bull; 50 Players &bull; 5 Places Paid per Flight</div>
+        <div class="spotlight-structure">Per-player points: 1st: 300 | 2nd: 240 | 3rd: 180 | 4th: 120 | 5th: 60</div>
+        <p class="spotlight-note">26 players earned placement points &bull; All flights weighted equally</p>
+    </div>
+    <div class="flight-tables-grid">
+                <div class="flight-table-wrap">
+                    <table class="flight-table">
+                        <thead>
+                            <tr><th colspan="3">Flight 1</th></tr>
+                            <tr class="flight-subhead"><th>Place</th><th>Player</th><th>Pts</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr>
+                            <td class="flight-pos">1</td>
+                            <td class="flight-player">Agnew, Mark</td>
+                            <td class="flight-pts">300</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">2</td>
+                            <td class="flight-player">Fagan, Eric</td>
+                            <td class="flight-pts">240</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">3</td>
+                            <td class="flight-player">Brown, Chris</td>
+                            <td class="flight-pts">180</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">4</td>
+                            <td class="flight-player">Kelley, Mike</td>
+                            <td class="flight-pts">120</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">5</td>
+                            <td class="flight-player">Wells, Daniel</td>
+                            <td class="flight-pts">60</td>
+                        </tr></tbody>
+                    </table>
+                </div>
+                <div class="flight-table-wrap">
+                    <table class="flight-table">
+                        <thead>
+                            <tr><th colspan="3">Flight 2</th></tr>
+                            <tr class="flight-subhead"><th>Place</th><th>Player</th><th>Pts</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr>
+                            <td class="flight-pos">1</td>
+                            <td class="flight-player">Butler, Terry</td>
+                            <td class="flight-pts">300</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">2</td>
+                            <td class="flight-player">Finnin, Michael</td>
+                            <td class="flight-pts">240</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">3</td>
+                            <td class="flight-player">Harnett, William</td>
+                            <td class="flight-pts">180</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">T4</td>
+                            <td class="flight-player">Russell, Jr</td>
+                            <td class="flight-pts">90</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">T4</td>
+                            <td class="flight-player">Maness, Will</td>
+                            <td class="flight-pts">90</td>
+                        </tr></tbody>
+                    </table>
+                </div>
+                <div class="flight-table-wrap">
+                    <table class="flight-table">
+                        <thead>
+                            <tr><th colspan="3">Flight 3</th></tr>
+                            <tr class="flight-subhead"><th>Place</th><th>Player</th><th>Pts</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr>
+                            <td class="flight-pos">1</td>
+                            <td class="flight-player">Harless, Garrett</td>
+                            <td class="flight-pts">300</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">2</td>
+                            <td class="flight-player">Bruegel, Michael</td>
+                            <td class="flight-pts">240</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">3</td>
+                            <td class="flight-player">Miles, Ryan</td>
+                            <td class="flight-pts">180</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">T4</td>
+                            <td class="flight-player">Ampaipitakwong, Pete</td>
+                            <td class="flight-pts">90</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">T4</td>
+                            <td class="flight-player">Spencer, Steve</td>
+                            <td class="flight-pts">90</td>
+                        </tr></tbody>
+                    </table>
+                </div>
+                <div class="flight-table-wrap">
+                    <table class="flight-table">
+                        <thead>
+                            <tr><th colspan="3">Flight 4</th></tr>
+                            <tr class="flight-subhead"><th>Place</th><th>Player</th><th>Pts</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr>
+                            <td class="flight-pos">1</td>
+                            <td class="flight-player">Phillips, Jason</td>
+                            <td class="flight-pts">300</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">2</td>
+                            <td class="flight-player">Peirson, Matt</td>
+                            <td class="flight-pts">240</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">3</td>
+                            <td class="flight-player">Liepins, Eric</td>
+                            <td class="flight-pts">180</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">4</td>
+                            <td class="flight-player">Defeo, Ken</td>
+                            <td class="flight-pts">120</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">5</td>
+                            <td class="flight-player">Yukna, Mike</td>
+                            <td class="flight-pts">60</td>
+                        </tr></tbody>
+                    </table>
+                </div>
+                <div class="flight-table-wrap">
+                    <table class="flight-table">
+                        <thead>
+                            <tr><th colspan="3">Flight 5</th></tr>
+                            <tr class="flight-subhead"><th>Place</th><th>Player</th><th>Pts</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr>
+                            <td class="flight-pos">1</td>
+                            <td class="flight-player">Larkin, Tripp</td>
+                            <td class="flight-pts">300</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">2</td>
+                            <td class="flight-player">Green, Kelly</td>
+                            <td class="flight-pts">240</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">3</td>
+                            <td class="flight-player">Girot, Robert</td>
+                            <td class="flight-pts">180</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">4</td>
+                            <td class="flight-player">Bennett, Dustan</td>
+                            <td class="flight-pts">120</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">T5</td>
+                            <td class="flight-player">Locke, Tom</td>
+                            <td class="flight-pts">30</td>
+                        </tr>
+                        <tr>
+                            <td class="flight-pos">T5</td>
+                            <td class="flight-player">Recker, Thomas</td>
+                            <td class="flight-pts">30</td>
+                        </tr></tbody>
+                    </table>
+                </div></div>
+    </div>
+    <div class="spotlight-event">
+    <div class="spotlight-info">
+        <h3>6-6-6</h3>
+        <div class="spotlight-date">August 8, 2026</div>
+        <div class="spotlight-meta">2-Man Event &bull; 4 flights &bull; 40 Teams (80 Players) &bull; 4 Places Paid per Flight</div>
+        <div class="spotlight-structure">Per-player points: 1st: 100 | 2nd: 80 | 3rd: 60 | 4th: 40</div>
+        <p class="spotlight-note">18 teams earned placement points &bull; All flights weighted equally</p>
     </div>
     <div class="flight-tables-grid">
                 <div class="flight-table-wrap">
@@ -2785,6 +4076,7 @@
                         </tr></tbody>
                     </table>
                 </div></div>
+    </div>
 </div>
 
 <!-- APPENDIX: Points Breakdown -->
@@ -3022,6 +4314,99 @@
                 </table>
             </div>
             <div class="appendix-card">
+                <h3>Lonely Guy</h3>
+                <div class="tourney-date">Apr 30 - Aug 2</div>
+                <div class="tourney-meta">1-Man Event &bull; Match Play</div>
+                <div class="tourney-field">64 players, 6 rounds</div>
+                <div class="tourney-payout">Points for each match won, plus 50 participation</div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Match Won</th>
+                            <th>Per Player</th>
+                            <th>Running Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        
+                    <tr>
+                        <td>Round 1</td>
+                        <td>50</td>
+                        <td>50</td>
+                    </tr>
+                    <tr>
+                        <td>Round 2</td>
+                        <td>50</td>
+                        <td>100</td>
+                    </tr>
+                    <tr>
+                        <td>Round 3</td>
+                        <td>50</td>
+                        <td>150</td>
+                    </tr>
+                    <tr>
+                        <td>Quarterfinal</td>
+                        <td>50</td>
+                        <td>200</td>
+                    </tr>
+                    <tr>
+                        <td>Semifinal</td>
+                        <td>50</td>
+                        <td>250</td>
+                    </tr>
+                    <tr>
+                        <td>Final</td>
+                        <td>100</td>
+                        <td>350</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="appendix-card">
+                <h3>2 Man Match Play</h3>
+                <div class="tourney-date">Mar 21 - Aug 2</div>
+                <div class="tourney-meta">2-Man Event &bull; Match Play</div>
+                <div class="tourney-field">32 teams (64 players), 5 rounds</div>
+                <div class="tourney-payout">Points for each match won, plus 25 participation</div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Match Won</th>
+                            <th>Per Player</th>
+                            <th>Running Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        
+                    <tr>
+                        <td>Round 1</td>
+                        <td>25</td>
+                        <td>25</td>
+                    </tr>
+                    <tr>
+                        <td>Round 2</td>
+                        <td>25</td>
+                        <td>50</td>
+                    </tr>
+                    <tr>
+                        <td>Quarterfinal</td>
+                        <td>25</td>
+                        <td>75</td>
+                    </tr>
+                    <tr>
+                        <td>Semifinal</td>
+                        <td>50</td>
+                        <td>125</td>
+                    </tr>
+                    <tr>
+                        <td>Final</td>
+                        <td>50</td>
+                        <td>175</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="appendix-card">
                 <h3>Member-Member '26</h3>
                 <div class="tourney-date">June 06, 2026</div>
                 <div class="tourney-meta">2-Man Event &bull; Flighted</div>
@@ -3140,7 +4525,7 @@
             </div>
         </div>
         <div class="appendix-footer">
-            Participation points vary by event (see Schedule).
+            Participation points vary by event (see Schedule). Lonely Guy - Qualifier was cancelled. Eldo Cup carried no points.
         </div>
     </div>
 </div>

@@ -757,7 +757,7 @@ def build_overview_html(standings, player_data, player_events, rank_changes):
     # MATCH_PLAY_RESULTS and never get a sheet_name.
     num_completed = len([
         t for t in season_tournaments
-        if t[1] is not None or t[0] in CANCELLED_EVENTS or mp_complete(t[0])
+        if t[1] is not None or t[0] in CANCELLED_EVENTS or mp_complete(t[0]) or not IS_CURRENT
     ])
 
     # Field sizes per completed tournament
@@ -935,13 +935,126 @@ def build_overview_html(standings, player_data, player_events, rank_changes):
     </div>"""
 
 
-def build_event_spotlight_html(player_data, player_events):
-    """Build event spotlight for the most recent tournament.
-    Shows teams as they appeared in Results - no splitting, no flight hierarchy."""
-    played = [(i, t) for i, t in enumerate(TOURNAMENTS) if t[1] is not None]
-    if not played:
+def _spotlight_block(heading, date_line, meta, structure, note, results_section):
+    """One event's spotlight: the facts lines, then its results tables."""
+    h3 = f"<h3>{heading}</h3>" if heading else ""
+    structure_div = f'<div class="spotlight-structure">{structure}</div>' if structure else ""
+    return f"""
+    <div class="spotlight-event">
+    <div class="spotlight-info">
+        {h3}
+        <div class="spotlight-date">{date_line}</div>
+        <div class="spotlight-meta">{meta}</div>
+        {structure_div}
+        <p class="spotlight-note">{note}</p>
+    </div>
+    {results_section}
+    </div>"""
+
+
+def _spotlight_table(rows, first_col="Place"):
+    """A single results table: rows of (place, player, points)."""
+    body = "".join(f"""
+                    <tr>
+                        <td class="flight-pos">{a}</td>
+                        <td class="flight-player">{b}</td>
+                        <td class="flight-pts">{fmt_num(c)}</td>
+                    </tr>""" for a, b, c in rows)
+    return f"""
+            <div class="flight-tables-grid single">
+                <div class="flight-table-wrap">
+                    <table class="flight-table">
+                        <thead>
+                            <tr class="flight-subhead"><th>{first_col}</th><th>Player</th><th>Pts</th></tr>
+                        </thead>
+                        <tbody>{body}</tbody>
+                    </table>
+                </div>
+            </div>"""
+
+
+def _event_date_line(display_name, date_str):
+    if not date_str:
         return ""
-    idx, tourney = played[-1]
+    dt = datetime.strptime(date_str, "%Y-%m-%d")
+    end_str = MULTI_DAY_END.get(display_name)
+    if end_str:
+        dt_end = datetime.strptime(end_str, "%Y-%m-%d")
+        if dt.month == dt_end.month:
+            return f"{dt.strftime('%B')} {dt.day}-{dt_end.day}, {dt.year}"
+        return f"{dt.strftime('%B')} {dt.day} - {dt_end.strftime('%B')} {dt_end.day}, {dt.year}"
+    return f"{dt.strftime('%B')} {dt.day}, {dt.year}"
+
+
+def _spotlight_match_play(tourney, heading):
+    """Spotlight for a bracket event: quarterfinalists and better, with round points."""
+    display_name, _sheet, _etype, team_size, _pp, _hf, date_str, part_pts, _season = tourney
+    mp = MATCH_PLAY_RESULTS[display_name]
+    field = len(mp["entrants"])
+    wins = defaultdict(int)
+    for winners in mp["round_winners"]:
+        for team in winners:
+            wins[team] += 1
+    rounds = len(mp["round_pts"])
+    shown = sorted((t for t in wins if wins[t] >= max(rounds - 3, 1)), key=lambda t: (-wins[t], t))
+    rows = [(mp_badge(wins[t], field), t, sum(mp["round_pts"][:wins[t]])) for t in shown]
+    info = MATCH_PLAY_ROUNDS.get(display_name, {})
+    unit = "Teams" if team_size > 1 else "Players"
+    ladder = " | ".join(f"Win {i + 1}: {fmt_num(v)}" for i, v in enumerate(mp["round_pts"]))
+    return _spotlight_block(
+        heading, info.get("done_dates") or _event_date_line(display_name, date_str),
+        f"Match Play &bull; {field} {unit} &bull; {rounds} Rounds",
+        f"Per-player points for each match won: {ladder}",
+        f"{len(wins)} {unit.lower()} won at least one match &bull; every entrant also received {fmt_num(part_pts)} participation points",
+        _spotlight_table(rows, "Finish"))
+
+
+def _spotlight_member_member(tourney, ws, heading):
+    """Spotlight for the Member-Member sheet layout (finishing places in columns G and H)."""
+    display_name, _sheet, event_type, team_size, places_paid, _hf, date_str, _pp, _season = tourney
+    everyone, pts = parse_member_member_sheet(ws, event_type, places_paid)
+    table = POINTS_TABLE.get((event_type, places_paid), {})
+    place_of = {v: k for k, v in table.items()}
+    paid = sorted(((p, v) for p, v in pts.items() if v > 0), key=lambda x: (-x[1], x[0]))
+    rows = [(ordinal(place_of[v]) if v in place_of else "", p, v) for p, v in paid]
+    structure = " | ".join(f"{ordinal(k)}: {fmt_num(v)}" for k, v in sorted(table.items()))
+    return _spotlight_block(
+        heading, _event_date_line(display_name, date_str),
+        f"{team_size}-Man Event &bull; Match Play Flights &bull; {len(everyone)} Players &bull; {places_paid} Places Paid per Flight",
+        f"Per-player points: {structure}",
+        f"{len(paid)} players earned placement points",
+        _spotlight_table(rows))
+
+
+def build_spotlights():
+    """Spotlight blocks as (event name, html). The current season shows only the most
+    recent event; a closed season shows every event that was played, in order."""
+    events = [t for t in TOURNAMENTS if event_has_data(t)]
+    if not events:
+        return []
+    if IS_CURRENT:
+        events = events[-1:]
+    wb = openpyxl.load_workbook(RESULTS_FILE, data_only=True)
+    out = []
+    for t in events:
+        heading = "" if IS_CURRENT else t[0]
+        if t[2] in MATCH_PLAY_TYPES and t[0] in MATCH_PLAY_RESULTS:
+            out.append((t[0], _spotlight_match_play(t, heading)))
+            continue
+        if t[1] is None or t[1] not in wb.sheetnames:
+            continue
+        ws = wb[t[1]]
+        g1 = ws.cell(1, 7).value
+        if g1 and str(g1).strip() == "Results":
+            out.append((t[0], _spotlight_member_member(t, ws, heading)))
+        else:
+            out.append((t[0], build_event_spotlight_html(t, ws, heading)))
+    return out
+
+
+def build_event_spotlight_html(tourney, ws, heading=""):
+    """Spotlight for one stroke play event.
+    Shows teams as they appeared in Results - no splitting, no flight hierarchy."""
     display_name, sheet_name, event_type, team_size, places_paid, has_flights, date_str, _part_pts, _season = tourney
 
     if date_str:
@@ -950,10 +1063,7 @@ def build_event_spotlight_html(player_data, player_events):
     else:
         date_display = ""
 
-    # Pull raw results from the sheet - keep teams together
-    wb = openpyxl.load_workbook(RESULTS_FILE, data_only=True)
-    ws = wb[sheet_name]
-
+    # Raw results from the sheet - teams stay together
     # Collect all team results across all flights, flattened
     all_results = []  # (pos_val, team_str, score, to_par, per_player_pts, flight_num)
 
@@ -1136,14 +1246,18 @@ def build_event_spotlight_html(player_data, player_events):
                 </div>
             </div>"""
 
-    return f"""
-    <div class="spotlight-info">
-        <div class="spotlight-date">{date_with_day}</div>
-        <div class="spotlight-meta">{type_label} &bull; {flight_label} &bull; {total_teams} Players &bull; {places_paid} Places Paid per Flight</div>
-        <div class="spotlight-structure">Per-player points: {structure_line}</div>
-        <p class="spotlight-note">{teams_paid} players earned placement points &bull; All flights weighted equally</p>
-    </div>
-    {results_section}"""
+    if team_size > 1:
+        field_label = f"{total_teams} Teams ({total_players_count} Players)"
+        paid_label = f"{teams_paid} teams earned placement points"
+    else:
+        field_label = f"{total_teams} Players"
+        paid_label = f"{teams_paid} players earned placement points"
+    paid_per = f"{places_paid} Places Paid per Flight" if has_flights else f"{places_paid} Places Paid"
+    note = paid_label + (" &bull; All flights weighted equally" if has_flights else "")
+    return _spotlight_block(
+        heading, date_with_day,
+        f"{type_label} &bull; {flight_label} &bull; {field_label} &bull; {paid_per}",
+        f"Per-player points: {structure_line}", note, results_section)
 
 
 def build_results_html():
@@ -1413,9 +1527,53 @@ def build_appendix_html():
     ordinals = {1: "1st", 2: "2nd", 3: "3rd", 4: "4th", 5: "5th", 6: "6th", 7: "7th"}
     field_stats = get_field_stats()
     cards = []
+    no_points = []
 
     for display_name, sheet_name, event_type, team_size, places_paid, has_flights, date_str, _part_pts, _season in TOURNAMENTS:
+        if event_type in MATCH_PLAY_TYPES and display_name in MATCH_PLAY_RESULTS:
+            mp = MATCH_PLAY_RESULTS[display_name]
+            info = MATCH_PLAY_ROUNDS.get(display_name, {})
+            n = len(mp["round_pts"])
+            field = len(mp["entrants"])
+            tail = {n - 1: "Final", n - 2: "Semifinal", n - 3: "Quarterfinal"}
+            running = 0
+            mp_rows = ""
+            for i, v in enumerate(mp["round_pts"]):
+                running += v
+                mp_rows += f"""
+                    <tr>
+                        <td>{tail.get(i, f"Round {i + 1}")}</td>
+                        <td>{fmt_num(v)}</td>
+                        <td>{fmt_num(running)}</td>
+                    </tr>"""
+            who = f"{field} teams ({field * team_size} players)" if team_size > 1 else f"{field} players"
+            cards.append(f"""
+            <div class="appendix-card">
+                <h3>{display_name}</h3>
+                <div class="tourney-date">{info.get("done_dates", "")}</div>
+                <div class="tourney-meta">{team_size}-Man Event &bull; Match Play</div>
+                <div class="tourney-field">{who}, {n} rounds</div>
+                <div class="tourney-payout">Points for each match won, plus {fmt_num(_part_pts)} participation</div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Match Won</th>
+                            <th>Per Player</th>
+                            <th>Running Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {mp_rows}
+                    </tbody>
+                </table>
+            </div>""")
+            continue
+
         if sheet_name is None:
+            if display_name in CANCELLED_EVENTS:
+                no_points.append(f"{display_name} was cancelled")
+            elif not IS_CURRENT:
+                no_points.append(f"{display_name} carried no points")
             continue
 
         table_key = (event_type, places_paid)
@@ -1485,12 +1643,13 @@ def build_appendix_html():
             </div>"""
         cards.append(card)
 
+    no_points_line = (" " + ". ".join(no_points) + ".") if no_points else ""
     grid = f"""
         <div class="appendix-grid">
             {''.join(cards)}
         </div>
         <div class="appendix-footer">
-            Participation points vary by event (see Schedule).
+            Participation points vary by event (see Schedule).{no_points_line}
         </div>"""
     return grid
 
@@ -1560,8 +1719,8 @@ def build_season_schedule_html():
             cancelled.append(t)
         elif etype in MATCH_PLAY_TYPES and name in MATCH_PLAY_RESULTS:
             (mp_done if mp_complete(name) else ongoing).append(t)
-        elif sheet is not None:
-            completed.append(t)
+        elif sheet is not None or not IS_CURRENT:
+            completed.append(t)   # a closed season has nothing left to play
         else:
             upcoming.append(t)
 
@@ -1599,7 +1758,7 @@ def build_season_schedule_html():
         else:
             html = sched_row(
                 fmt_date(name, date_str), name, fmt_type(team_size),
-                fmt_first(name, etype, places, team_size), str(part_pts),
+                fmt_first(name, etype, places, team_size), str(part_pts) if part_pts else "-",
                 "status-played", "Completed")
         done_rows.append((date_str or "9999-99-99", html))
 
@@ -1645,7 +1804,8 @@ def build_season_schedule_html():
                 </tr>"""
 
     # ── Upcoming rows ──
-    all_rows += section_header("Upcoming")
+    if upcoming:
+        all_rows += section_header("Upcoming")
     for t in upcoming:
         name, sheet, etype, team_size, places, has_flights, date_str, part_pts, season = t
         if name == next_up_name:
@@ -1828,6 +1988,9 @@ THEME_CSS = r"""
     .fc-date { font-size: 10px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--teal); }
     .fc-field { font-family: var(--head); font-weight: 700; font-size: 26px; color: var(--green); margin-bottom: 4px; }
     .fc-field-label { font-weight: 600; color: var(--tan); }
+    .spotlight-event + .spotlight-event { margin-top: 30px; padding-top: 6px; border-top: 1px solid var(--line); }
+    .spotlight-info h3 { margin-bottom: 4px; }
+    @media print { .spotlight-event + .spotlight-event { page-break-before: always; border-top: 0; margin-top: 0; } }
     /* Share: QR code to the live page */
     .share {
         max-width: 1200px; margin: 0 auto 20px; padding: 12px 40px;
@@ -2081,23 +2244,28 @@ def generate_html(standings, tournament_names, player_data, player_events, playe
                            'event of the season is scored.</div>')
 
     # Event Spotlight needs a played event; leave the section out until there is one.
-    spotlight_inner = build_event_spotlight_html(player_data, player_events)
-
-    # Find latest event name for spotlight
-    played = [(i, t) for i, t in enumerate(TOURNAMENTS) if t[1] is not None]
-    latest_event_name = played[-1][1][0] if played else ""
+    spotlights = build_spotlights()
+    spotlight_inner = "".join(html for _, html in spotlights)
+    if IS_CURRENT:
+        spotlight_title = f"Event Spotlight: {spotlights[-1][0]}" if spotlights else ""
+        spotlight_sub = "Most Recent Tournament"
+        spotlight_nav = "Event Spotlight"
+    else:
+        spotlight_title = "Event Spotlights"
+        spotlight_sub = f"All {len(spotlights)} Scored Events of the Season"
+        spotlight_nav = "Event Spotlights"
 
     tourney_headers = "".join(f"<th>{t}</th>" for t in tournament_names)
 
     spotlight_section = ""
     spotlight_link = ""
     if spotlight_inner:
-        spotlight_link = '<a href="#spotlight" data-sec="spotlight">Event Spotlight</a>'
+        spotlight_link = f'<a href="#spotlight" data-sec="spotlight">{spotlight_nav}</a>'
         spotlight_section = f"""<!-- Event Spotlight -->
 <div class="container spotlight-container" id="spotlight">
     <div class="header">
-        <h1>Event Spotlight: {latest_event_name}</h1>
-        <div class="subtitle">Most Recent Tournament</div>
+        <h1>{spotlight_title}</h1>
+        <div class="subtitle">{spotlight_sub}</div>
     </div>
     {spotlight_inner}
 </div>"""

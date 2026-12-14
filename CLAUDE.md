@@ -28,6 +28,7 @@
 
 - `python mga_standings.py` builds the current season to the root. `python mga_standings.py 2025-26` rebuilds a past season into its own folder.
 - The current page has a small grey footer link, "Past seasons: 2025-26". A past season's page says "Final Standings" in place of an "Updated" time and links back to the current page. Neither link prints.
+- A closed season's page treats every event as finished (Ryan 2026-12-14): Season Progress reads full, the schedule has only a Completed section, Event Spotlights shows every scored event (the current page shows only the most recent), and the points breakdown has a card per scored event, match play included. The 2025-26 Eldo Cup carried no points, so it has no sheet and no card.
 - The points tables and scoring rules live in the generator, so a past season rebuilt today uses today's rules. If the committee changes points for a new season, the old values must move into the old season's `config.py` first, or the archive will rescore.
 
 ### Season Rollover
